@@ -8,9 +8,6 @@
 
     # https://chrisdown.name/2026/03/24/zswap-vs-zram-when-to-use-what.html
     kernelParams = ["zswap.enabled=1" "zswap.shrinker_enabled=1"];
-
-    # systemd initrd is nicer & faster than the legacy script-based one
-    initrd.systemd.enable = true;
   };
 
   networking = {
