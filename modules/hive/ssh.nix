@@ -85,6 +85,17 @@ in {
             as the initrd host keys are not stored encrypted.
           '';
         };
+
+      extraConfig =
+        hostOpts.extraConfig
+        // {
+          description = ''
+            Extra ssh_config(5) options for this node's initrd host entry, e.g.
+            `HostName` when the initrd host patterns don't resolve on their own.
+            (Unlike setting hostName, this doesn't add to the Host patterns, so it
+            can't shadow the booted system's entry.)
+          '';
+        };
     };
   };
 
@@ -131,11 +142,13 @@ in {
             lib.nameValuePair "${name}-initrd" {
               inherit (initrdCfg) host;
               publicKeys = publicKeysIfKnown initrdCfg.publicKeys;
-              extraConfig = {
-                User = "root";
-                Port = toString node.config.boot.initrd.network.ssh.port;
-                HostKeyAlias = builtins.head initrdCfg.host;
-              };
+              extraConfig =
+                {
+                  User = "root";
+                  Port = toString node.config.boot.initrd.network.ssh.port;
+                  HostKeyAlias = builtins.head initrdCfg.host;
+                }
+                // initrdCfg.extraConfig;
             }
         )
         (lib.filterAttrs (_: node: node.config.mich.hive.ssh.initrd.enable) nodes);
