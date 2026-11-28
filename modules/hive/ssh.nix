@@ -7,14 +7,14 @@
 }: let
   inherit (lib) mkOption mkEnableOption types;
   cfg = config.mich.hive.ssh;
+  # Options of a `mich.ssh.hosts.<name>` entry
+  hostOpts = options.mich.ssh.hosts.type.getSubOptions [];
 in {
   # This module depends on the default SSH module
   imports = [../default/ssh.nix];
 
-  options.mich.hive.ssh = let
-    originalOpts = options.mich.ssh.hosts.type.getSubOptions [];
-  in {
-    inherit (originalOpts) hostName publicKeys extraConfig;
+  options.mich.hive.ssh = {
+    inherit (hostOpts) hostName publicKeys extraConfig;
 
     enable = mkOption {
       type = types.bool;
@@ -28,34 +28,64 @@ in {
     };
 
     host =
-      originalOpts.host
+      hostOpts.host
       // {
         description =
-          originalOpts.host.description
+          hostOpts.host.description
           + ''
 
             Defaults to node's networking.hostName.
             If networking.domain is set, uses config.networking.fqdn as well.
           '';
         default =
-          (lib.optionals (config.networking.domain != null) [
-            config.networking.fqdn
-          ])
-          ++ [
-            config.networking.hostName
-          ];
+          lib.optional (config.networking.domain != null) config.networking.fqdn
+          ++ [config.networking.hostName];
       };
 
     knowNodesPublicKeys = mkEnableOption ''
-      When enabled, adds the public keys of all nodes in the hive as known hosts
-      to this system.
+      Add the public keys of all nodes in the hive to this node's known hosts.
     '';
 
     trustedWithAgentForwarding = mkEnableOption ''
-      When enabled, all other nodes in the hive, with this option enabled,
-      will SSH into this node with their SSH agents forwarded by default.
-      This means that this node can do operations with the private SSH key.
+      Forward SSH agents between this node and all other nodes in the hive.
+      Nodes with this option enabled can perform operations with the private SSH
+      keys of anyone SSH'ing into them from such a node
     '';
+
+    initrd = {
+      enable = mkOption {
+        type = types.bool;
+        default = config.boot.initrd.network.enable && config.boot.initrd.network.ssh.enable;
+        description = ''
+          Whether to add an SSH host entry for this node's initrd SSH server
+          (e.g. for remotely unlocking encrypted disks) to other nodes in the hive.
+          By default this mirrors whether initrd SSH is enabled.
+        '';
+      };
+
+      host =
+        hostOpts.host
+        // {
+          description = ''
+            The host pattern(s) that should be used to identify this node's initrd.
+            Equivalent to ssh_config(5) Host keyword.
+            The first entry is used as the HostKeyAlias, so the initrd's host keys
+            are kept apart from the host keys of the booted system.
+            Defaults to config.mich.hive.ssh.host, prefixed with "unlock.".
+          '';
+          default = map (host: "unlock.${host}") cfg.host;
+        };
+
+      publicKeys =
+        hostOpts.publicKeys
+        // {
+          description = ''
+            The expected SSH public keys of this node's initrd SSH server.
+            These should differ from the booted system's host keys,
+            as the initrd host keys are not stored encrypted.
+          '';
+        };
+    };
   };
 
   config.assertions = [
@@ -71,25 +101,45 @@ in {
 
   config.mich.ssh.hosts = lib.mkIf cfg.enable (
     let
-      # Only consider nodes with SSH enabled
-      filteredNodes = lib.filterAttrs (name: node: node.config.mich.hive.ssh.enable == true) nodes;
+      publicKeysIfKnown = keys: lib.mkIf cfg.knowNodesPublicKeys keys;
+
+      # Nodes with SSH enabled, as "<node>"
+      nodeHosts =
+        lib.mapAttrs (
+          name: node: let
+            nodeCfg = node.config.mich.hive.ssh;
+          in {
+            inherit (nodeCfg) host hostName;
+            publicKeys = publicKeysIfKnown nodeCfg.publicKeys;
+            # Only forward agents if both this node & the other node are trusted
+            extraConfig =
+              lib.optionalAttrs (cfg.trustedWithAgentForwarding && nodeCfg.trustedWithAgentForwarding) {
+                ForwardAgent = true;
+              }
+              // nodeCfg.extraConfig;
+          }
+        )
+        (lib.filterAttrs (_: node: node.config.mich.hive.ssh.enable) nodes);
+
+      # Nodes with initrd SSH enabled (independent of SSH in the booted system),
+      # as "<node>-initrd". Agents are deliberately never forwarded to these.
+      initrdHosts =
+        lib.mapAttrs' (
+          name: node: let
+            initrdCfg = node.config.mich.hive.ssh.initrd;
+          in
+            lib.nameValuePair "${name}-initrd" {
+              inherit (initrdCfg) host;
+              publicKeys = publicKeysIfKnown initrdCfg.publicKeys;
+              extraConfig = {
+                User = "root";
+                Port = toString node.config.boot.initrd.network.ssh.port;
+                HostKeyAlias = builtins.head initrdCfg.host;
+              };
+            }
+        )
+        (lib.filterAttrs (_: node: node.config.mich.hive.ssh.initrd.enable) nodes);
     in
-      builtins.mapAttrs (
-        name: node: let
-          nodeCfg = node.config.mich.hive.ssh;
-        in {
-          inherit (nodeCfg) host hostName;
-          # If enabled, add the public keys of all the nodes to this system's known hosts file.
-          publicKeys = lib.mkIf cfg.knowNodesPublicKeys nodeCfg.publicKeys;
-          # If enabled/trusted with agent forwarding, set the `ForwardAgent`
-          # SSH option to true for all the hosts/nodes that also are trusted.
-          extraConfig =
-            (lib.optionalAttrs (cfg.trustedWithAgentForwarding && nodeCfg.trustedWithAgentForwarding) {
-              ForwardAgent = true;
-            })
-            // nodeCfg.extraConfig;
-        }
-      )
-      filteredNodes
+      nodeHosts // initrdHosts
   );
 }
