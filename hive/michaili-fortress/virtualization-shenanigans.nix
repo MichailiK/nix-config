@@ -71,4 +71,9 @@
   services.udev.extraRules = ''
     SUBSYSTEM=="kvmfr", OWNER="qemu-libvirtd", GROUP="kvmfr", MODE="0660"
   '';
+
+  # TODO replace this hack
+  networking.firewall.interfaces.virbr1 = {
+    allowedUDPPorts = [53 67];
+  };
 }
