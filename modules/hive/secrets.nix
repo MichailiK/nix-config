@@ -32,6 +32,17 @@ in {
     owner = mkOption {
       type = types.attrsOf types.str;
       default = {};
+      description = "User owning a secret, by secret name. Defaults to root.";
+    };
+    group = mkOption {
+      type = types.attrsOf types.str;
+      default = {};
+      description = "Group owning a secret, by secret name. Defaults to root.";
+    };
+    permissions = mkOption {
+      type = types.attrsOf (types.strMatching "[0-7]{3,4}");
+      default = {};
+      description = "Octal permissions of a secret, by secret name. Defaults to 0600.";
     };
   };
 
