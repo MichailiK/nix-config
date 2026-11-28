@@ -8,7 +8,7 @@
     enable = true;
     package = inputs.nix-caddy-withplugins.packages.${pkgs.stdenv.hostPlatform.system}.caddy.withPlugins {
       plugins = ["github.com/mholt/caddy-l4@v0.1.0"];
-      hash = "sha256-Mllomw//FVf36MWJui1mVlIk9aPl4jltfk32w4uOAV0=";
+      hash = "sha256-INU35i+VEHcKQvANcb6p4iieBBtci6UQMKCeZiz4q2U=";
     };
     virtualHosts = {
       /*
