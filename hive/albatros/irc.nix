@@ -47,16 +47,63 @@ in {
     ];
     acceptProxyIP = ["localhost"];
     hostName = "irc.michai.li";
+    messageStoreDriver = "db";
+    extraConfig = ''
+      db postgres "host=/run/postgresql dbname=soju"
+    '';
   };
-  # To allow soju to listen to TCP port tcp/113 (ident)
-  systemd.services.soju.serviceConfig.AmbientCapabilities = ["CAP_NET_BIND_SERVICE"];
+
+  # soju (a DynamicUser named "soju") authenticates via peer authentication
+  services.postgresql = {
+    ensureDatabases = ["soju"];
+    ensureUsers = [
+      {
+        name = "soju";
+        ensureDBOwnership = true;
+      }
+    ];
+  };
+
+  systemd.services.soju = {
+    requires = ["postgresql.target"];
+    after = ["postgresql.target"];
+    serviceConfig = {
+      # Allows soju to listen on tcp/113 (ident). Binding is restricted to the
+      # ports soju listens on, so soju can't bind to any other privileged port.
+      AmbientCapabilities = ["CAP_NET_BIND_SERVICE"];
+      CapabilityBoundingSet = ["CAP_NET_BIND_SERVICE"];
+      SocketBindAllow = ["tcp:113" "tcp:6667" "tcp:3030"];
+      SocketBindDeny = "any";
+
+      RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX"];
+      PrivateDevices = true;
+      ProtectClock = true;
+      ProtectControlGroups = true;
+      ProtectHostname = true;
+      ProtectKernelLogs = true;
+      ProtectKernelModules = true;
+      ProtectKernelTunables = true;
+      ProtectProc = "invisible";
+      ProcSubset = "pid";
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      LockPersonality = true;
+      MemoryDenyWriteExecute = true;
+      SystemCallArchitectures = "native";
+      SystemCallFilter = ["@system-service" "~@privileged"];
+      SystemCallErrorNumber = "EPERM";
+      UMask = "0077";
+    };
+  };
 
   networking.firewall.allowedTCPPorts = [113 6697];
 
   services.caddy = {
     globalConfig = ''
       layer4 {
-        irc.michai.li:6697 {
+        # Listen on all addresses: a host name here makes Caddy bind to the
+        # address it resolves to. The certificate is picked via SNI.
+        :6697 {
           route {
             tls {
               connection_policy {
