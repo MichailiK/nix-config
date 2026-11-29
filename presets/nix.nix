@@ -51,7 +51,8 @@ in {
     package = pkgs.lix;
     channel.enable = false;
     settings = {
-      trusted-users = [
+      allowed-users = [
+        "root"
         "@wheel"
       ];
       experimental-features = [
