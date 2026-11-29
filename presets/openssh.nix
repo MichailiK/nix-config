@@ -30,15 +30,4 @@
     ''~^srclimit_penalise: ''
     ''~^PerSourcePenalties logging rate-limited: ''
   ];
-
-  # Allows using private SSH keys for authentication via PAM
-  security.pam = lib.mkIf config.services.openssh.enable {
-    services.sudo.rssh = true;
-    rssh = {
-      enable = true;
-      settings = {
-        cue = true;
-      };
-    };
-  };
 }

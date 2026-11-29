@@ -70,8 +70,10 @@
   };
   # TODO the above should be done for systemd-networkd managed interfaces too
 
-  # only users in the wheel group are expected to ever use sudo
-  security.sudo.execWheelOnly = true;
+  security.sudo.enable = false;
+  security.run0.enable = true;
+  # polkit would otherwise add a setuid pkexec
+  security.polkit.enablePkexecWrapper = lib.mkDefault false;
 
   environment.systemPackages = builtins.attrValues {
     inherit

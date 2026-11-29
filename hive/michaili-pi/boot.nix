@@ -9,7 +9,7 @@
 #
 # Recovery paths, no display required:
 #   - stage 1 can't mount root  -> initrd shell: `ssh -o RemoteCommand=none unlock.michaili-pi`
-#   - booted system is broken   -> `sudo pi-reboot-rescue` beforehand, or edit
+#   - booted system is broken   -> `pi-reboot-rescue` as root beforehand, or edit
 #     DEFAULT in extlinux/extlinux.conf on the FAT partition from any machine
 #   - SD card is broken         -> re-create it (FAT partition + firmware + config)
 {

@@ -1,6 +1,4 @@
 {...}: {
-  security.sudo.wheelNeedsPassword = false;
-
   virtualisation = {
     containers.enable = true;
     podman = {

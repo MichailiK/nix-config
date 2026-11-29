@@ -40,10 +40,17 @@ in {
           ...
         }: {
           # wire deployment specific configuration
-          config.deployment = {
-            allowLocalDeployment = lib.mkDefault true;
+          config.deployment = let
+            hasHive = lib.hasAttrByPath ["mich" "hive"] options;
+            asRoot = hasHive && config.mich.hive.defaultUser.rootSshAccess;
+          in {
+            # Nodes have no sudo, so deploy over SSH as root without elevating.
+            # This includes the local node, as local deployments would elevate
+            # with privilegeEscalationCommand.
+            allowLocalDeployment = lib.mkDefault (!asRoot);
+            privilegeEscalationCommand = lib.mkIf asRoot (lib.mkDefault []);
             #buildOnTarget = lib.mkDefault true;
-            target = lib.mkIf (lib.hasAttrByPath ["mich" "hive"] options) {
+            target = lib.mkIf hasHive {
               host = let
                 sshConfig = config.mich.hive.ssh;
               in
@@ -52,7 +59,11 @@ in {
                   then null
                   else sshConfig.host
                 );
-              user = lib.mkDefault config.mich.hive.defaultUser.name;
+              user = lib.mkDefault (
+                if asRoot
+                then "root"
+                else config.mich.hive.defaultUser.name
+              );
             };
           };
         };

@@ -23,8 +23,6 @@
   # SSD TRIM via the Argon case's bridge: see ./argonone.nix
   services.fstrim.enable = true;
 
-  security.sudo.wheelNeedsPassword = false;
-
   systemd.network = {
     # view in `networkctl status <interface>`
     config.networkConfig.SpeedMeter = true;

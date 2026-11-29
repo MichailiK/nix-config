@@ -27,6 +27,15 @@ in {
       default = [];
       description = "The authorized SSH keys for the default user.";
     };
+    rootSshAccess = mkOption {
+      type = types.bool;
+      default = true;
+      description = ''
+        Whether to also authorize the default user's SSH keys for root, with
+        agent, port and X11 forwarding disabled. Nodes have no sudo, so this
+        is how root is reached remotely, including for deployments.
+      '';
+    };
     packages = mkOption {
       type = types.listOf types.package;
       default = [];
@@ -69,5 +78,9 @@ in {
       extraGroups = lib.optionals wheel ["wheel"] ++ extraGroups;
       openssh.authorizedKeys.keys = authorizedKeys;
     };
+
+    root.openssh.authorizedKeys.keys = lib.mkIf config.mich.hive.defaultUser.rootSshAccess (
+      map (key: "no-agent-forwarding,no-port-forwarding,no-X11-forwarding ${key}") authorizedKeys
+    );
   });
 }
