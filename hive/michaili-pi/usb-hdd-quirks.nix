@@ -22,30 +22,50 @@
 
   # The RTL9201 spins the HDD down when idle, and the first read afterwards
   # fails after 10s (ILLEGAL REQUEST / INTERNAL TARGET FAILURE) instead of
-  # waiting for spin-up. Keep it busy with one random direct 4K read a minute
-  # (the WD Purple is a 24/7 drive anyway).
-  systemd.services.hdd-keepalive = {
+  # waiting for spin-up. Keep it busy (the WD Purple is a 24/7 drive anyway)
+  systemd.services.hdd-keepalive = let
+    disk = "/dev/disk/by-id/wwn-0x50014ee26a55d133";
+    diskUnit = "dev-disk-by\\x2did-wwn\\x2d0x50014ee26a55d133.device";
+  in {
     description = "Keep the USB HDD from spinning down";
-    serviceConfig = {
-      Type = "oneshot";
-      # Missing disk or a read failing must not mark the unit failed
-      SuccessExitStatus = "0 1";
-    };
-    path = [pkgs.coreutils pkgs.util-linux];
+    wantedBy = [diskUnit];
+    bindsTo = [diskUnit];
+    after = [diskUnit];
+    path = [pkgs.coreutils];
     script = ''
-      dev=/dev/disk/by-id/wwn-0x50014ee26a55d133
-      [ -b "$dev" ] || exit 0
-      blocks=$(( $(blockdev --getsize64 "$dev") / 4096 ))
-      dd if="$dev" of=/dev/null bs=4096 count=1 iflag=direct status=none \
-        skip=$(( $(od -An -N4 -tu4 /dev/urandom) % blocks ))
+      poll=10
+      max_idle=50
+
+      dev=$(realpath ${disk})
+      sys=/sys/class/block/''${dev##*/}
+      blocks=$(( $(< "$sys/size") / 8 )) # 512 byte sectors -> 4K blocks
+      echo "watching $dev"
+
+      last= idle=0
+      # `read` fails once the disk is gone
+      while read -r stat < "$sys/stat"; do
+        if [[ $stat != "$last" ]]; then
+          # any I/O, including our own keepalive reads
+          last=$stat idle=0
+        elif (( (idle += poll) >= max_idle )); then
+          dd if="$dev" of=/dev/null bs=4096 count=1 iflag=direct status=none \
+            skip=$(( SRANDOM % blocks )) || echo "keepalive read failed" >&2
+        fi
+        sleep "$poll"
+      done
     '';
-  };
-  systemd.timers.hdd-keepalive = {
-    wantedBy = ["timers.target"];
-    timerConfig = {
-      OnBootSec = "1min";
-      OnUnitActiveSec = "1min";
-      AccuracySec = "5s";
+    serviceConfig = {
+      Restart = "on-failure";
+      DynamicUser = true;
+      SupplementaryGroups = ["disk"];
+      DevicePolicy = "closed";
+      DeviceAllow = ["block-sd r"];
+      CapabilityBoundingSet = "";
+      NoNewPrivileges = true;
+      PrivateNetwork = true;
+      ProtectHome = true;
+      ProtectSystem = "strict";
+      ProtectKernelTunables = true;
     };
   };
 }
