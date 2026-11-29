@@ -40,18 +40,32 @@ in {
   # https://codeberg.org/emersion/soju/src/commit/84ca9cf64007e1f432d986bde59505e33545f30c/contrib/caddy.md
   services.soju = {
     enable = true;
+    package = pkgs.soju.overrideAttrs (old: {
+      patches =
+        (old.patches or [])
+        ++ [
+          # Trust `Forwarded`/`X-Forwarded-For` on WebSocket connections over
+          # Unix sockets, so gamja/web IRC clients show up with their IP
+          ./soju-websocket-proxy-unix.patch
+        ];
+    });
     listen = [
-      "irc://localhost:6667"
-      "http://localhost:3030"
+      "unix:///run/soju/irc.sock"
+      "http+unix:///run/soju/http.sock"
       "ident://"
     ];
-    acceptProxyIP = ["localhost"];
     hostName = "irc.michai.li";
     messageStoreDriver = "db";
     extraConfig = ''
       db postgres "host=/run/postgresql dbname=soju"
+      accept-proxy-unix true
     '';
   };
+
+  # soju creates unix sockets with mode 0775, owned by its (dynamic) user & group.
+  # A static group is needed to let Caddy use the sockets.
+  users.groups.soju-sockets = {};
+  systemd.services.caddy.serviceConfig.SupplementaryGroups = ["soju-sockets"];
 
   # soju (a DynamicUser named "soju") authenticates via peer authentication
   services.postgresql = {
@@ -68,11 +82,12 @@ in {
     requires = ["postgresql.target"];
     after = ["postgresql.target"];
     serviceConfig = {
-      # Allows soju to listen on tcp/113 (ident). Binding is restricted to the
-      # ports soju listens on, so soju can't bind to any other privileged port.
+      Group = "soju-sockets";
+
+      # Allows soju to only listen on tcp/113 (ident)
       AmbientCapabilities = ["CAP_NET_BIND_SERVICE"];
       CapabilityBoundingSet = ["CAP_NET_BIND_SERVICE"];
-      SocketBindAllow = ["tcp:113" "tcp:6667" "tcp:3030"];
+      SocketBindAllow = ["tcp:113"];
       SocketBindDeny = "any";
 
       RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX"];
@@ -112,7 +127,7 @@ in {
             }
             proxy {
               proxy_protocol v2
-              upstream localhost:6667
+              upstream unix//run/soju/irc.sock
             }
           }
         }
@@ -127,7 +142,7 @@ in {
         path /uploads
         path /uploads/*
       }
-      reverse_proxy @soju localhost:3030
+      reverse_proxy @soju unix//run/soju/http.sock
 
       redir /index.html / 301
 

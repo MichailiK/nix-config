@@ -1,0 +1,15 @@
+--- a/server.go
++++ b/server.go
+@@ -680,9 +680,10 @@
+ 		return
+ 	}
+
+-	// TODO: accept proxy depending on AcceptProxyUnix
+ 	acceptProxy := false
+-	if host, _, err := net.SplitHostPort(req.RemoteAddr); err == nil {
++	if localAddr, ok := req.Context().Value(http.LocalAddrContextKey).(net.Addr); ok && localAddr.Network() == "unix" {
++		acceptProxy = s.Config().AcceptProxyUnix
++	} else if host, _, err := net.SplitHostPort(req.RemoteAddr); err == nil {
+ 		if ip := net.ParseIP(host); ip != nil {
+ 			acceptProxy = s.Config().AcceptProxyIPs.Contains(ip)
+ 		}
