@@ -1,8 +1,24 @@
 {
+  config,
   pkgs,
   lib,
   ...
 }: let
+  # For channels with more than 10k messages, delete messages older than
+  # 90 days while keeping the newest 10k messages.
+  pruneMessagesSql = pkgs.writeText "soju-prune-messages.sql" ''
+    DELETE FROM "Message" m
+    USING (
+      SELECT id FROM (
+        SELECT id, time,
+               row_number() OVER (PARTITION BY target ORDER BY time DESC, id DESC) AS rn
+        FROM "Message"
+      ) s
+      WHERE rn > 10000 AND time < now() - interval '90 days'
+    ) d
+    WHERE m.id = d.id;
+  '';
+
   patchedGamja = pkgs.runCommandLocal "${pkgs.gamja.name}_patched" {} ''
     cp -rT ${pkgs.gamja} $out
     chmod -R +w $out
@@ -108,6 +124,24 @@ in {
       SystemCallFilter = ["@system-service" "~@privileged"];
       SystemCallErrorNumber = "EPERM";
       UMask = "0077";
+    };
+  };
+
+  systemd.services.soju-prune-messages = {
+    description = "Prune old soju messages";
+    requires = ["postgresql.target"];
+    after = ["postgresql.target"];
+    serviceConfig = {
+      Type = "oneshot";
+      User = "postgres";
+      ExecStart = "${lib.getExe' config.services.postgresql.package "psql"} --dbname=soju --set=ON_ERROR_STOP=1 --file=${pruneMessagesSql}";
+    };
+  };
+  systemd.timers.soju-prune-messages = {
+    wantedBy = ["timers.target"];
+    timerConfig = {
+      OnCalendar = "*-*-* 00:00:00";
+      Persistent = true;
     };
   };
 
