@@ -3,11 +3,17 @@
   pkgs,
   ...
 }: {
+  # The case's SATA SSD bridge (ASMedia 174c:1156) supports UNMAP, but the kernel
+  # defaults to provisioning_mode=full (no TRIM).
+  services.udev.extraRules = ''
+    ACTION=="add|change", SUBSYSTEM=="scsi_disk", ATTRS{idVendor}=="174c", ATTRS{idProduct}=="1156", ATTR{provisioning_mode}="unmap"
+  '';
+
   boot.initrd.kernelModules = ["i2c-dev" "i2c-bcm2835"];
   boot.kernelModules = ["i2c-dev" "i2c-bcm2835"];
   hardware.i2c.enable = true;
 
-  # turn off fan on boot
+  # Turn off case fan on boot
   systemd.services.argon-fan-off = {
     description = "Disable Argon ONE fan";
     after = ["multi-user.target"];

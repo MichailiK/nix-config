@@ -20,7 +20,8 @@
 
   # use mainline kernel instead of rpi one
   boot.kernelPackages = pkgs.linuxPackages_latest;
-  boot.kernelParams = ["usbcore.autosuspend=-1"];
+  # SSD TRIM via the Argon case's bridge: see ./argonone.nix
+  services.fstrim.enable = true;
 
   security.sudo.wheelNeedsPassword = false;
 
