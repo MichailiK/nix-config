@@ -81,7 +81,10 @@ in {
   # soju creates unix sockets with mode 0775, owned by its (dynamic) user & group.
   # A static group is needed to let Caddy use the sockets.
   users.groups.soju-sockets = {};
-  systemd.services.caddy.serviceConfig.SupplementaryGroups = ["soju-sockets"];
+  systemd.services.caddy.serviceConfig = {
+    SupplementaryGroups = ["soju-sockets"];
+    SocketBindAllow = ["tcp:6697"]; # layer4 IRC listener below
+  };
 
   # soju (a DynamicUser named "soju") authenticates via peer authentication
   services.postgresql = {

@@ -10,6 +10,9 @@
       plugins = ["github.com/mholt/caddy-l4@v0.1.0"];
       hash = "sha256-INU35i+VEHcKQvANcb6p4iieBBtci6UQMKCeZiz4q2U=";
     };
+    globalConfig = ''
+      admin unix//run/caddy/admin.sock
+    '';
     virtualHosts = {
       /*
       "s3.michai.li" = {
@@ -63,6 +66,43 @@
       };
     };
   };
+  # PrivateTmp, ProtectSystem=full, NoNewPrivileges, PrivateDevices & ProtectHome
+  # are all already set by upstream.
+  systemd.services.caddy.serviceConfig = {
+    RuntimeDirectory = "caddy";
+    RuntimeDirectoryMode = "0700";
+
+    # HTTP(S) sockets come from systemd, see ./caddy-socket-activation.nix
+    SocketBindDeny = "any";
+
+    ProtectSystem = "strict";
+    RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX"];
+    ProtectClock = true;
+    ProtectControlGroups = true;
+    ProtectHostname = true;
+    ProtectKernelLogs = true;
+    ProtectKernelModules = true;
+    ProtectKernelTunables = true;
+    ProtectProc = "invisible";
+    # Only hides /proc/sys/net/core/somaxconn from Go's listen(), which now only
+    # affects the layer4 & admin listeners (systemd sets the HTTP(S) backlog)
+    ProcSubset = "pid";
+    RestrictNamespaces = true;
+    RestrictRealtime = true;
+    RestrictSUIDSGID = true;
+    RemoveIPC = true;
+    LockPersonality = true;
+    MemoryDenyWriteExecute = true;
+    SystemCallArchitectures = "native";
+    SystemCallFilter = ["@system-service" "~@privileged"];
+    SystemCallErrorNumber = "EPERM";
+    UMask = "0077";
+
+    PrivateUsers = true;
+  };
+
+  mich.node.caddy.socketActivation.enable = true;
+
   networking.firewall.allowedTCPPorts = [
     80
     443
