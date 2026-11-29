@@ -19,42 +19,39 @@
   boot.kernelModules = [];
   boot.extraModulePackages = [];
 
-  # /dev/vda (GPT):
-  #   1: BIOS boot partition (1 MiB)
-  #   2: /boot, vfat ESP, partlabel "boot" (1 GiB)
-  #   3: LUKS2, partlabel "cryptroot" -> btrfs (see ./fde.nix)
+  # Layout:
+  # - (Ceph-backed) NVMe /dev/vda (GPT):
+  #   - vda1 - 1M BIOS boot partition (GRUB)
+  #   - vda2 "boot" - 1G vfat ESP: /boot
+  #   - vda3 "cryptroot" - LUKS2 (see ./fde.nix)
+  #     - btrfs: @root, @nix, @home, @swap
+  fileSystems = let
+    subvol = name: {
+      compress ? true,
+      noatime ? true,
+      options ? [],
+    }: {
+      device = "/dev/mapper/cryptroot";
+      fsType = "btrfs";
+      options =
+        ["subvol=${name}"]
+        ++ lib.optional compress "compress=zstd"
+        ++ lib.optional noatime "noatime"
+        ++ options;
+    };
+  in {
+    "/" = subvol "@root" {};
+    "/nix" = subvol "@nix" {};
+    "/home" = subvol "@home" {};
+    "/swap" = subvol "@swap" {compress = false;};
 
-  fileSystems."/" = {
-    device = "/dev/mapper/cryptroot";
-    fsType = "btrfs";
-    options = ["subvol=root" "compress=zstd" "noatime"];
+    "/boot" = {
+      device = "/dev/disk/by-partlabel/boot";
+      fsType = "vfat";
+      options = ["fmask=0077" "dmask=0077"];
+    };
   };
 
-  fileSystems."/nix" = {
-    device = "/dev/mapper/cryptroot";
-    fsType = "btrfs";
-    options = ["subvol=nix" "compress=zstd" "noatime"];
-  };
-
-  fileSystems."/home" = {
-    device = "/dev/mapper/cryptroot";
-    fsType = "btrfs";
-    options = ["subvol=home" "compress=zstd"];
-  };
-
-  fileSystems."/swap" = {
-    device = "/dev/mapper/cryptroot";
-    fsType = "btrfs";
-    options = ["subvol=swap" "noatime"];
-  };
-
-  fileSystems."/boot" = {
-    device = "/dev/disk/by-partlabel/boot";
-    fsType = "vfat";
-    options = ["fmask=0077" "dmask=0077"];
-  };
-
-  # Created by NixOS on first boot (via `btrfs filesystem mkswapfile`)
   swapDevices = [
     {
       device = "/swap/swapfile";

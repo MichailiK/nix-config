@@ -14,28 +14,35 @@
   boot.kernelModules = ["kvm-intel"];
   boot.extraModulePackages = [];
 
-  fileSystems."/" = {
-    device = "/dev/disk/by-uuid/0bfc86cc-6614-47f2-ac9d-e3ef6eab5601";
-    fsType = "btrfs";
-    options = ["subvol=root" "compress=zstd"];
-  };
+  # Layout:
+  # - NVMe SSD, nvme0n1 (GPT):
+  #   - nvme0n1p1 - 8G vfat ESP (06A8-047B): /boot (systemd-boot)
+  #   - nvme0n1p2 - 1.8T btrfs (0bfc86cc-…): @root, @nix, @home
+  #   - nvme0n1p4 - 32G swap (02a2b473-…)
+  fileSystems = let
+    subvol = name: {
+      compress ? true,
+      noatime ? true,
+      options ? [],
+    }: {
+      device = "/dev/disk/by-uuid/0bfc86cc-6614-47f2-ac9d-e3ef6eab5601";
+      fsType = "btrfs";
+      options =
+        ["subvol=${name}"]
+        ++ lib.optional compress "compress=zstd"
+        ++ lib.optional noatime "noatime"
+        ++ options;
+    };
+  in {
+    "/" = subvol "@root" {};
+    "/nix" = subvol "@nix" {};
+    "/home" = subvol "@home" {noatime = false;};
 
-  fileSystems."/home" = {
-    device = "/dev/disk/by-uuid/0bfc86cc-6614-47f2-ac9d-e3ef6eab5601";
-    fsType = "btrfs";
-    options = ["subvol=home" "compress=zstd"];
-  };
-
-  fileSystems."/nix" = {
-    device = "/dev/disk/by-uuid/0bfc86cc-6614-47f2-ac9d-e3ef6eab5601";
-    fsType = "btrfs";
-    options = ["subvol=nix" "compress=zstd" "noatime"];
-  };
-
-  fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/06A8-047B";
-    fsType = "vfat";
-    options = ["fmask=0022" "dmask=0022"];
+    "/boot" = {
+      device = "/dev/disk/by-uuid/06A8-047B";
+      fsType = "vfat";
+      options = ["fmask=0077" "dmask=0077"];
+    };
   };
 
   swapDevices = [
