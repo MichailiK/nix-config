@@ -25,7 +25,5 @@
         authorizedKeys = config.mich.hive.defaultUser.authorizedKeys;
       };
     };
-
-    systemd.users.root.shell = "/bin/systemd-tty-ask-password-agent";
   };
 }

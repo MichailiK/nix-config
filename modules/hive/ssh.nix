@@ -58,8 +58,9 @@ in {
         default = config.boot.initrd.network.enable && config.boot.initrd.network.ssh.enable;
         description = ''
           Whether to add an SSH host entry for this node's initrd SSH server
-          (e.g. for remotely unlocking encrypted disks) to other nodes in the hive.
-          By default this mirrors whether initrd SSH is enabled.
+          to other nodes in the hive. This is primarily used for remotely
+          unlocking encrypted disks. By default this mirrors whether initrd SSH
+          is enabled on the node.
         '';
       };
 
@@ -94,6 +95,12 @@ in {
             `HostName` when the initrd host patterns don't resolve on their own.
             (Unlike setting hostName, this doesn't add to the Host patterns, so it
             can't shadow the booted system's entry.)
+
+            By default, `RemoteCommand` is set to `systemd-tty-ask-password-agent`,
+            the passphrase prompt (for encrypted disks) can be entered.
+            If needed, you can obtain a rescue shell during initrd by using
+            `ssh -o RemoteCommand=none <host>`.
+            Set `extraConfig.RemoteCommand = "none"` to default to the rescue shell.
           '';
         };
     };
@@ -147,6 +154,8 @@ in {
                   User = "root";
                   Port = toString node.config.boot.initrd.network.ssh.port;
                   HostKeyAlias = builtins.head initrdCfg.host;
+                  RemoteCommand = "systemd-tty-ask-password-agent";
+                  RequestTTY = "yes";
                 }
                 // initrdCfg.extraConfig;
             }
