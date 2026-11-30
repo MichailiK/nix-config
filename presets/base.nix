@@ -15,10 +15,14 @@
     useNetworkd = true;
     # logs are generally not needed & too noisy, especially on internet-exposed nodes
     firewall.logRefusedConnections = false;
+
     # used by traceroute to discover hops
-    firewall.extraCommands = ''
-      iptables -A INPUT -p udp --dport 33434:33534 -j REJECT --reject-with icmp-port-unreachable
-      ip6tables -A INPUT -p udp --dport 33434:33534 -j REJECT --reject-with icmp6-port-unreachable
+    firewall.extraCommands = lib.mkIf (config.networking.firewall.backend == "iptables") ''
+      iptables -A nixos-fw -p udp --dport 33434:33534 -j REJECT --reject-with icmp-port-unreachable
+      ip6tables -A nixos-fw -p udp --dport 33434:33534 -j REJECT --reject-with icmp6-port-unreachable
+    '';
+    firewall.extraInputRules = lib.mkIf (config.networking.firewall.backend == "nftables") ''
+      udp dport 33434-33534 reject with icmpx port-unreachable
     '';
   };
   systemd.network.enable = true;
