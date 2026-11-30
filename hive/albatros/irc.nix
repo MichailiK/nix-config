@@ -2,6 +2,7 @@
   config,
   pkgs,
   lib,
+  ilib,
   ...
 }: let
   # For channels with more than 10k messages, delete messages older than
@@ -134,11 +135,17 @@ in {
     description = "Prune old soju messages";
     requires = ["postgresql.target"];
     after = ["postgresql.target"];
-    serviceConfig = {
-      Type = "oneshot";
-      User = "postgres";
-      ExecStart = "${lib.getExe' config.services.postgresql.package "psql"} --dbname=soju --set=ON_ERROR_STOP=1 --file=${pruneMessagesSql}";
-    };
+    serviceConfig =
+      ilib.systemd.hardening
+      // {
+        Type = "oneshot";
+        User = "postgres";
+        ExecStart = "${lib.getExe' config.services.postgresql.package "psql"} --dbname=soju --set=ON_ERROR_STOP=1 --file=${pruneMessagesSql}";
+
+        PrivateNetwork = true;
+        RestrictAddressFamilies = ["AF_UNIX"];
+        UMask = "0077";
+      };
   };
   systemd.timers.soju-prune-messages = {
     wantedBy = ["timers.target"];

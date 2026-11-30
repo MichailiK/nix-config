@@ -1,4 +1,9 @@
-{pkgs, ...}: {
+{
+  config,
+  pkgs,
+  ilib,
+  ...
+}: {
   services.postgresql = {
     enable = true;
     package = pkgs.postgresql_18;
@@ -20,4 +25,14 @@
       wal_compression = "zstd";
     };
   };
+
+  systemd.services.postgresql-setup.serviceConfig =
+    ilib.systemd.hardening
+    // {
+      PrivateNetwork = true;
+      RestrictAddressFamilies = ["AF_UNIX"];
+      # Removes the .first_startup marker
+      ReadWritePaths = [config.services.postgresql.dataDir];
+      UMask = "0077";
+    };
 }

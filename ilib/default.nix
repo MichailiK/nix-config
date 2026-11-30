@@ -13,6 +13,7 @@ lib.fix (self: let
 in {
   trivial = callLibs ./trivial.nix;
   hive = callLibs ./hive;
+  systemd = callLibs ./systemd.nix;
 
   inherit
     (self.trivial)
