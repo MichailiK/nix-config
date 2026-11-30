@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   ...
@@ -32,6 +33,28 @@
     enableUserSlices = true;
   };
   systemd.slices."-".sliceConfig.ManagedOOMSwap = "kill";
+
+  # Every process' user, group & host lookups go through nsncd, which loads the
+  # NSS modules. This adds further sandboxing to nsncd.
+  systemd.services.nscd.serviceConfig = lib.mkIf (config.services.nscd.enable && config.services.nscd.enableNsncd) {
+    CapabilityBoundingSet = [""];
+    PrivateDevices = true;
+    ProtectClock = true;
+    ProtectControlGroups = true;
+    ProtectHostname = true;
+    ProtectKernelLogs = true;
+    ProtectKernelModules = true;
+    ProtectKernelTunables = true;
+    LockPersonality = true;
+    MemoryDenyWriteExecute = true;
+    RestrictNamespaces = true;
+    RestrictRealtime = true;
+
+    RestrictAddressFamilies = ["AF_UNIX" "AF_NETLINK" "AF_INET" "AF_INET6"];
+    SystemCallArchitectures = "native";
+    SystemCallFilter = ["@system-service" "~@privileged" "~@resources"];
+    SystemCallErrorNumber = "EPERM";
+  };
 
   services.resolved = {
     enable = true;
