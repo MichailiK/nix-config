@@ -14,6 +14,7 @@ in {
   trivial = callLibs ./trivial.nix;
   hive = callLibs ./hive;
   systemd = callLibs ./systemd.nix;
+  monitoring = callLibs ./monitoring.nix;
 
   inherit
     (self.trivial)

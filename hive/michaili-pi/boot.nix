@@ -1,17 +1,17 @@
 # Boot setup: SD card holds only the boot partition; root lives on the USB SSD.
 #
 # SD card (MBR, single partition with the bootable flag, so U-Boot only scans it):
-#   mmcblk0p1  FAT32 "PIBOOT", vol id B007-5D01, mounted at /boot
-#     - Raspberry Pi firmware, config.txt, armstub, U-Boot: copied once by hand,
-#       firmware updates are manual on purpose.
-#     - extlinux/extlinux.conf + nixos/: managed by the generic-extlinux builder
-#     - rescue/: RAM-only rescue system (see below)
+# - mmcblk0p1  FAT32 "PIBOOT", vol id B007-5D01, mounted at /boot
+#   - Raspberry Pi firmware, config.txt, armstub, U-Boot: copied once by hand,
+#     firmware updates are manual.
+#   - extlinux/extlinux.conf + nixos/: managed by the generic-extlinux builder
+#   - rescue/: RAM-only rescue system (see below)
 #
 # Recovery paths, no display required:
-#   - stage 1 can't mount root  -> initrd shell: `ssh -o RemoteCommand=none unlock.michaili-pi`
-#   - booted system is broken   -> `pi-reboot-rescue` as root beforehand, or edit
-#     DEFAULT in extlinux/extlinux.conf on the FAT partition from any machine
-#   - SD card is broken         -> re-create it (FAT partition + firmware + config)
+# - stage 1 can't mount root  -> initrd shell: `ssh -o RemoteCommand=none unlock.michaili-pi`
+# - booted system is broken   -> `pi-reboot-rescue` as root beforehand, or edit
+#   DEFAULT in extlinux/extlinux.conf on the FAT partition from any machine
+# - SD card is broken         -> re-create it (FAT partition + firmware + config)
 {
   config,
   lib,
@@ -27,6 +27,13 @@
 
   # Placeholder so this config can build on its own
   exampleInitrdHostKey = "${(import (pkgs.path + "/nixos/tests/ssh-keys.nix") pkgs).snakeOilEd25519PrivateKey}";
+
+  initrdHostKeys =
+    {"/etc/ssh/ssh_host_ed25519_key" = cfg.initrdSshHostKey;}
+    // lib.optionalAttrs (cfg.initrdSshMldsaHostKey != null) {
+      "/etc/ssh/ssh_host_mldsa44_ed25519_key" = cfg.initrdSshMldsaHostKey;
+    };
+  initrdHostKeyPaths = builtins.attrNames initrdHostKeys;
 
   # Minimal NixOS running entirely from RAM.
   # Boots in case the USB controller or SSD fails.
@@ -160,6 +167,16 @@ in {
     '';
   };
 
+  options.mich.pi.initrdSshMldsaHostKey = lib.mkOption {
+    type = lib.types.nullOr lib.types.path;
+    default = null;
+    description = ''
+      Private mldsa44-ed25519 (post-quantum) host key for the initrd's sshd, in
+      addition to `mich.pi.initrdSshHostKey` and with the same caveats.
+      The initrd's sshd doesn't offer a post-quantum host key if this is unset.
+    '';
+  };
+
   config = {
     warnings = lib.optional (toString cfg.initrdSshHostKey == exampleInitrdHostKey) ''
       michaili-pi: the initrd SSH server uses the PUBLIC nixpkgs "snakeoil" test
@@ -217,14 +234,16 @@ in {
       ssh = {
         enable = true;
         port = 22;
-        # hostKeys can't take a store path built by a derivation. the key is
+        # hostKeys can't take a store path built by a derivation. the keys are
         # placed out-of-band below.
         ignoreEmptyHostKeys = true;
+        extraConfig = lib.concatMapStrings (path: "HostKey ${path}\n") initrdHostKeyPaths;
         authorizedKeys = config.mich.hive.defaultUser.authorizedKeys;
       };
     };
-    boot.initrd.systemd.contents."/etc/ssh/ssh_host_ed25519_key".source = cfg.initrdSshHostKey;
-    boot.initrd.systemd.services.sshd.preStart = "/bin/chmod 0600 /etc/ssh/ssh_host_ed25519_key";
+    boot.initrd.systemd.contents = lib.mapAttrs (_: key: {source = key;}) initrdHostKeys;
+    boot.initrd.systemd.services.sshd.preStart =
+      lib.concatMapStrings (path: "/bin/chmod 0600 ${path}\n") initrdHostKeyPaths;
 
     boot.initrd.systemd.network.networks."10-ethernet" = {
       matchConfig.Type = "ether";

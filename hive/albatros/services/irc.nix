@@ -5,6 +5,8 @@
   ilib,
   ...
 }: let
+  metricsPort = 9101;
+
   # For channels with more than 10k messages, delete messages older than
   # 90 days while keeping the newest 10k messages.
   pruneMessagesSql = pkgs.writeText "soju-prune-messages.sql" ''
@@ -70,6 +72,9 @@ in {
       "unix:///run/soju/irc.sock"
       "http+unix:///run/soju/http.sock"
       "ident://"
+      # no unix socket metrics, soju only accepts http and "localhost" for
+      # metrics listeners
+      "http+prometheus://localhost:${toString metricsPort}"
     ];
     hostName = "irc.michai.li";
     messageStoreDriver = "db";
@@ -84,10 +89,10 @@ in {
   users.groups.soju-sockets = {};
   systemd.services.caddy.serviceConfig = {
     SupplementaryGroups = ["soju-sockets"];
-    SocketBindAllow = ["tcp:6697"]; # layer4 IRC listener below
+    SocketBindAllow = ["tcp:6697"]; # layer4 IRC listener
   };
 
-  # soju (a DynamicUser named "soju") authenticates via peer authentication
+  # soju (or, well, a DynamicUser named "soju") authenticates via peer authentication
   services.postgresql = {
     ensureDatabases = ["soju"];
     ensureUsers = [
@@ -101,34 +106,20 @@ in {
   systemd.services.soju = {
     requires = ["postgresql.target"];
     after = ["postgresql.target"];
-    serviceConfig = {
-      Group = "soju-sockets";
+    serviceConfig =
+      ilib.systemd.hardening
+      // {
+        Group = "soju-sockets";
 
-      # Allows soju to only listen on tcp/113 (ident)
-      AmbientCapabilities = ["CAP_NET_BIND_SERVICE"];
-      CapabilityBoundingSet = ["CAP_NET_BIND_SERVICE"];
-      SocketBindAllow = ["tcp:113"];
-      SocketBindDeny = "any";
+        # Allows soju to (only) listen on tcp/113 (ident) & its metrics port
+        AmbientCapabilities = ["CAP_NET_BIND_SERVICE"];
+        CapabilityBoundingSet = ["CAP_NET_BIND_SERVICE"];
+        SocketBindAllow = ["tcp:113" "tcp:${toString metricsPort}"];
+        SocketBindDeny = "any";
 
-      RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX"];
-      PrivateDevices = true;
-      ProtectClock = true;
-      ProtectControlGroups = true;
-      ProtectHostname = true;
-      ProtectKernelLogs = true;
-      ProtectKernelModules = true;
-      ProtectKernelTunables = true;
-      ProtectProc = "invisible";
-      ProcSubset = "pid";
-      RestrictNamespaces = true;
-      RestrictRealtime = true;
-      LockPersonality = true;
-      MemoryDenyWriteExecute = true;
-      SystemCallArchitectures = "native";
-      SystemCallFilter = ["@system-service" "~@privileged"];
-      SystemCallErrorNumber = "EPERM";
-      UMask = "0077";
-    };
+        RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX"];
+        UMask = "0077";
+      };
   };
 
   systemd.services.soju-prune-messages = {
@@ -156,6 +147,80 @@ in {
   };
 
   networking.firewall.allowedTCPPorts = [113 6697];
+
+  mich.monitoring = {
+    scrapeTargets.soju.port = metricsPort;
+
+    dashboard.rows = let
+      i = ilib.monitoring.instance;
+    in {
+      soju = {
+        order = 1300;
+        title = "soju";
+        panels = [
+          {
+            kind = "StatChart";
+            name = "Networks connected";
+            queries = ["sum(soju_upstreams_active{${i}})"];
+          }
+          {
+            kind = "StatChart";
+            name = "Networks configured";
+            queries = ["sum(soju_networks_total{${i}})"];
+          }
+          {
+            kind = "StatChart";
+            name = "Clients connected";
+            queries = ["sum(soju_downstreams_active{${i}})"];
+          }
+          {
+            kind = "StatChart";
+            name = "Active users";
+            queries = ["sum(soju_users_active{${i}})"];
+          }
+          {
+            kind = "StatChart";
+            name = "Upstream connect errors (24h)";
+            queries = ["sum(increase(soju_upstream_connect_errors_total{${i}}[24h]))"];
+          }
+          {
+            kind = "StatChart";
+            name = "Worker panics (total)";
+            queries = ["sum(soju_worker_panics_total{${i}})"];
+          }
+        ];
+      };
+      soju-activity = {
+        order = 1301;
+        title = "soju activity";
+        panels = [
+          {
+            name = "Connections";
+            queries = [
+              ["sum(soju_upstreams_active{${i}})" "networks connected"]
+              ["sum(soju_networks_total{${i}})" "networks configured"]
+              ["sum(soju_downstreams_active{${i}})" "clients connected"]
+            ];
+          }
+          {
+            name = "Messages";
+            unit = "messages/sec";
+            queries = [
+              ["rate(soju_upstream_in_messages_total{${i}}[$__rate_interval])" "from networks"]
+              ["rate(soju_upstream_out_messages_total{${i}}[$__rate_interval])" "to networks"]
+              ["rate(soju_downstream_in_messages_total{${i}}[$__rate_interval])" "from clients"]
+              ["rate(soju_downstream_out_messages_total{${i}}[$__rate_interval])" "to clients"]
+            ];
+          }
+          {
+            name = "Upstream connect errors";
+            unit = "counts/sec";
+            queries = [["rate(soju_upstream_connect_errors_total{${i}}[$__rate_interval])" "errors"]];
+          }
+        ];
+      };
+    };
+  };
 
   services.caddy = {
     globalConfig = ''

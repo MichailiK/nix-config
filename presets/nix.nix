@@ -54,6 +54,7 @@ in {
       allowed-users = [
         "root"
         "@wheel"
+        "@users"
       ];
       experimental-features = [
         "nix-command"

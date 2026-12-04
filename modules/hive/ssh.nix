@@ -121,6 +121,19 @@ in {
     let
       publicKeysIfKnown = keys: lib.mkIf cfg.knowNodesPublicKeys keys;
 
+      # Prefer the post-quantum host key of hosts which have one pinned.
+      preferPostQuantum = keys:
+        lib.optionalAttrs (
+          cfg.knowNodesPublicKeys && lib.any (lib.hasPrefix "ssh-mldsa44-ed25519 ") keys
+        ) {
+          HostKeyAlgorithms = "^ssh-mldsa44-ed25519";
+          # Host-bound authentication adds the server's host key to the data the
+          # user's key signs. ML-DSA host keys are too big for gpg-agent, which
+          # refuses to pass >476 bytes to smartcards ("agent refused operation").
+          # Signatures are still bound to the host key through the session ID.
+          PubkeyAuthentication = "unbound";
+        };
+
       # Nodes with SSH enabled, as "<node>"
       nodeHosts =
         lib.mapAttrs (
@@ -134,6 +147,7 @@ in {
               lib.optionalAttrs (cfg.trustedWithAgentForwarding && nodeCfg.trustedWithAgentForwarding) {
                 ForwardAgent = true;
               }
+              // preferPostQuantum nodeCfg.publicKeys
               // nodeCfg.extraConfig;
           }
         )
@@ -157,6 +171,7 @@ in {
                   RemoteCommand = "systemd-tty-ask-password-agent";
                   RequestTTY = "yes";
                 }
+                // preferPostQuantum initrdCfg.publicKeys
                 // initrdCfg.extraConfig;
             }
         )

@@ -1,0 +1,24 @@
+<!doctype html>
+{{- $framed := eq (.Req.Header.Get "Sec-Fetch-Dest") "iframe"}}
+{{- $tls := .Req.TLS}}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>ECH test result</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="{{if $framed}}framed{{else}}standalone{{end}}">
+{{if $tls.ECHAccepted}}<p id="result" class="yes">Your browser uses ECH.</p>
+{{else}}<p id="result" class="no">Your browser didn't use ECH.</p>
+{{end -}}
+<p id="details">Connection details: {{trimSuffix ".0" .Req.Proto}}
+over {{if contains ":" (placeholder "http.request.local.host")}}IPv6{{else}}IPv4{{end}},
+{{replace "tls" "TLS " (placeholder "http.request.tls.version")}}
+({{placeholder "http.request.tls.cipher_suite"}},
+key exchange {{toString $tls.CurveID | replace "CurveP" "P-"}}{{if $tls.HelloRetryRequest}} after a retry{{end}}
+{{- if $tls.DidResume}}, resumed session{{end}}).</p>
+{{if not $framed}}<p class="small"><a href="https://ech.michai.li/">What's ECH?</a></p>
+{{end -}}
+</body>
+</html>

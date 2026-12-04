@@ -21,7 +21,10 @@
       ssh = {
         enable = true;
         port = 22;
-        hostKeys = ["/etc/secrets/initrd/ssh_host_ed25519_key"];
+        hostKeys = [
+          "/etc/secrets/initrd/ssh_host_mldsa44_ed25519_key"
+          "/etc/secrets/initrd/ssh_host_ed25519_key"
+        ];
         authorizedKeys = config.mich.hive.defaultUser.authorizedKeys;
       };
     };

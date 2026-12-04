@@ -1,0 +1,3 @@
+{
+  mich.loopbackPolicy.enable = true;
+}

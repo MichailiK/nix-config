@@ -83,4 +83,9 @@ in {
       map (key: "no-agent-forwarding,no-port-forwarding,no-X11-forwarding ${key}") authorizedKeys
     );
   });
+
+  # E.g. for SSH tunnels to local services
+  config.mich.loopbackPolicy.adminUsers = lib.mkIf (config.mich.hive.defaultUser.name != null) [
+    config.mich.hive.defaultUser.name
+  ];
 }

@@ -1,0 +1,15 @@
+{{- $tls := .Req.TLS -}}
+{
+  "ech": {{$tls.ECHAccepted}},
+  "protocol": "{{.Req.Proto}}",
+  "tls": "{{placeholder "http.request.tls.version"}}",
+  "cipher_suite": "{{placeholder "http.request.tls.cipher_suite"}}",
+  "key_exchange": "{{toString $tls.CurveID | replace "CurveP" "P-"}}",
+  "hello_retry": {{$tls.HelloRetryRequest}},
+  "resumed": {{$tls.DidResume}},
+{{- /* Whether the request was handled before the handshake completed (HTTP/3 0-RTT).
+       Depends on timing, 0-RTT requests can also arrive after that. */}}
+  "early_data": {{not $tls.HandshakeComplete}},
+{{- /* The server's address the client connected to (IPv4 or IPv6) */}}
+  "server_address": "{{placeholder "http.request.local.host"}}"
+}

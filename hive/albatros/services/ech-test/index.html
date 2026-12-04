@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encrypted Client Hello</title>
+<meta name="description" content="Provides Encrypted Client Hello (ECH) for michai.li sites. Includes a ECH test!">
+
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ech.michai.li/">
+<meta property="og:title" content="Encrypted Client Hello for michai.li">
+<meta property="og:description" content="Provides Encrypted Client Hello (ECH) for michai.li sites. Includes a ECH test!">
+<meta name="twitter:card" content="summary">
+
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="test.js" defer></script>
+</head>
+<body>
+<main>
+<h1>Encrypted Client Hello</h1>
+
+<section class="test">
+  <div id="test" aria-live="polite" hidden>
+    <p id="result">Testing whether your browser uses ECH...</p>
+    <p id="details"></p>
+  </div>
+  <noscript>
+    <iframe src="https://test.ech.michai.li/" title="ECH test result"></iframe>
+  </noscript>
+</section>
+
+<h2>What's this?</h2>
+<p>Even over HTTPS/TLS, browsers send the site/domain they connect to in plain
+text, called <dfn>Server Name Indication</dfn> (SNI). Any intermediary can see
+which site you visit.</p>
+<p><dfn>Encrypted Client Hello</dfn> (ECH) encrypts it with a key the site
+publishes via DNS, so they only see a shared name, <code>ech.michai.li</code>.</p>
+
+<p>The test above connects to
+<a href="https://test.ech.michai.li"><code>https://test.ech.michai.li</code></a>.
+It reports whether that connection used ECH. If it didn't, you might need to
+enable encrypted DNS in your browser settings (DNS over HTTPS in Firefox).</p>
+
+<p class="small">This test is also available via a JSON API at
+<a href="https://test.ech.michai.li/json"><code>https://test.ech.michai.li/json</code></a>.</p>
+
+</main>
+</body>
+</html>
