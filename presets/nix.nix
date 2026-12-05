@@ -7,6 +7,8 @@
   config,
   ...
 }: let
+  flakeInputs = builtins.removeAttrs inputs ["self"];
+
   # hacky way to figure out which nixpkgs flake is being used in this system
   currentNixpkgsFlake =
     lib.findFirst
@@ -68,7 +70,7 @@ in {
     # Flake registry & Nix paths
     registry =
       (builtins.mapAttrs (name: val: {flake = val;})
-        inputs)
+        flakeInputs)
       // {
         nixpkgs = lib.mkForce (
           if (currentNixpkgsFlake == null)
@@ -94,15 +96,13 @@ in {
             ;
         })
         (
-          lib.filterAttrs (name: _value: name != "self") (
-            inputs
-            // {
-              nixpkgs =
-                if (currentNixpkgsFlake != null)
-                then currentNixpkgsFlake
-                else {outPath = pkgs.path;};
-            }
-          )
+          flakeInputs
+          // {
+            nixpkgs =
+              if (currentNixpkgsFlake != null)
+              then currentNixpkgsFlake
+              else {outPath = pkgs.path;};
+          }
         )
       );
     in [inputFarm.outPath];
