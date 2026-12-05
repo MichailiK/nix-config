@@ -14,15 +14,20 @@ pkgs.sequoia-sq.overrideAttrs (final: prev: {
       tag = "sequoia-sq/v${final.version}";
       hash = "sha256-HZQ3/VOuDqwknlyV/hLuQOnEdUtGgx5EnpSxl8UczzE=";
     };
-    # - enable sequoia-keystore's openpgp-card backend
-    # - bump sequoia-openpgp to 2.5.1
-    patches = [./cargo.patch];
+    patches = [
+      # enable sequoia-keystore's openpgp-card backend
+      # and bump sequoia-openpgp to 2.5.1
+      ./cargo.patch
+      # ask for passwords/PINs via the pinentry program named by $SQ_PINENTRY
+      # (if there's a graphical session or no terminal) instead of the terminal
+      ./pinentry.patch
+    ];
   };
 
   cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
     inherit (final) src;
     name = "${final.pname}-${final.version}";
-    hash = "sha256-eMD6mCOSV6iUPrd51TmEpnAc2PaHQ5loIQgX4A02Tts=";
+    hash = "sha256-gIkb9AptuOc5A+PC7ayts7oFFbtjZgpvMZxdTOpIqCI=";
   };
 
   env =

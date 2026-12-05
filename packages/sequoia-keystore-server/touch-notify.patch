@@ -1,0 +1,133 @@
+diff --git a/openpgp-card/src/lib.rs b/openpgp-card/src/lib.rs
+index e883960..dbe715b 100644
+--- a/openpgp-card/src/lib.rs
++++ b/openpgp-card/src/lib.rs
+@@ -179,6 +179,83 @@ impl DeviceInternal {
+     }
+ }
+ 
++/// Notifies the user when the card is waiting for a touch.
++///
++/// When a slot requires user interaction (a touch), the card blocks
++/// until the user touches it, but nothing tells the user.  While this
++/// guard is alive and the operation is still pending after a short
++/// grace period (so that cached touches don't cause a notification),
++/// the program named by `SEQUOIA_KEYSTORE_TOUCH_NOTIFY` (at runtime,
++/// or at build time as the default) is started with the message as
++/// its only argument.  When the guard is dropped, the program's stdin
++/// is closed; the program should then withdraw the notification and
++/// exit.
++struct TouchNotifier {
++    _done: Option<std::sync::mpsc::Sender<()>>,
++}
++
++impl TouchNotifier {
++    /// How long to wait before notifying.
++    const GRACE: Duration = Duration::from_millis(500);
++
++    fn program() -> Option<std::ffi::OsString> {
++        std::env::var_os("SEQUOIA_KEYSTORE_TOUCH_NOTIFY")
++            .or_else(|| option_env!("SEQUOIA_KEYSTORE_TOUCH_NOTIFY")
++                     .map(Into::into))
++            .filter(|program| ! program.is_empty())
++    }
++
++    /// Starts the notifier, if `touch_required` and a program is
++    /// configured.
++    fn start(touch_required: bool, message: String) -> Self {
++        let program = match Self::program() {
++            Some(program) if touch_required => program,
++            _ => return TouchNotifier { _done: None },
++        };
++
++        let (done, pending) = std::sync::mpsc::channel::<()>();
++
++        let spawned = std::thread::Builder::new()
++            .name("touch-notify".into())
++            .spawn(move || {
++                use std::sync::mpsc::RecvTimeoutError;
++
++                match pending.recv_timeout(Self::GRACE) {
++                    // The operation finished before the grace period
++                    // expired.
++                    Ok(()) | Err(RecvTimeoutError::Disconnected) => return,
++                    Err(RecvTimeoutError::Timeout) => (),
++                }
++
++                let mut child = match std::process::Command::new(&program)
++                    .arg(&message)
++                    .stdin(std::process::Stdio::piped())
++                    .spawn()
++                {
++                    Ok(child) => child,
++                    Err(err) => {
++                        log::debug!("Running {:?}: {}", program, err);
++                        return;
++                    }
++                };
++
++                // Wait for the operation to finish.
++                let _ = pending.recv();
++
++                // Closing stdin tells the program to withdraw the
++                // notification.
++                drop(child.stdin.take());
++                let _ = child.wait();
++            });
++
++        if let Err(err) = spawned {
++            log::debug!("Starting touch notifier: {}", err);
++        }
++
++        TouchNotifier { _done: Some(done) }
++    }
++}
++
+ #[derive(Clone)]
+ pub struct Key {
+     // The fingerprint is also the id.
+@@ -946,6 +1023,7 @@ impl backend::KeyHandle for Key {
+         let mut device_internal = device.inner.lock().await;
+ 
+         device_internal.ensure_open();
++        let card_id = device_internal.id.clone();
+         let mut tx = match device_internal.card.transaction() {
+             Ok(tx) => tx,
+             Err(err) => {
+@@ -955,6 +1033,13 @@ impl backend::KeyHandle for Key {
+             }
+         };
+ 
++        let touch_required = tx.user_interaction_flag(KeyType::Decryption)
++            .ok().flatten()
++            .map(|uif| uif.touch_policy().touch_required())
++            .unwrap_or(false);
++        let _touch = TouchNotifier::start(touch_required, format!(
++            "Touch the OpenPGP card {} to decrypt", card_id));
++
+         // The rest of this function is derived from
+         // openpgp-card-sequoia's [CardDecryptor::decrypt].
+         //
+@@ -1061,6 +1146,7 @@ impl backend::KeyHandle for Key {
+         let mut device_internal = device.inner.lock().await;
+ 
+         device_internal.ensure_open();
++        let card_id = device_internal.id.clone();
+         let mut tx = match device_internal.card.transaction() {
+             Ok(tx) => tx,
+             Err(err) => {
+@@ -1070,6 +1156,14 @@ impl backend::KeyHandle for Key {
+             }
+         };
+ 
++        let touch_required = tx.user_interaction_flag(slot)
++            .ok().flatten()
++            .map(|uif| uif.touch_policy().touch_required())
++            .unwrap_or(false);
++        let _touch = TouchNotifier::start(touch_required, format!(
++            "Touch the OpenPGP card {} to {}", card_id,
++            if slot == KeyType::Signing { "sign" } else { "authenticate" }));
++
+         let unlock = || -> Result<()> {
+             if let Some(password) = password {
+                 log::trace!("Unlocking key with password");

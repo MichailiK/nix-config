@@ -1,0 +1,452 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 8056058..0f125e1 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -565,7 +565,7 @@ version = "0.6.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "6fac387a98bb7c37292057cffc56d62ecb629900026402633ae9160df93a8766"
+ dependencies = [
+- "nom",
++ "nom 7.1.3",
+ ]
+ 
+ [[package]]
+@@ -1405,7 +1405,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
+ dependencies = [
+  "libc",
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -1434,7 +1434,7 @@ checksum = "0ce92ff622d6dadf7349484f42c93271a0d49b7cc4d466a936405bacbe10aa78"
+ dependencies = [
+  "cfg-if",
+  "rustix 1.1.5",
+- "windows-sys 0.52.0",
++ "windows-sys 0.59.0",
+ ]
+ 
+ [[package]]
+@@ -2848,7 +2848,7 @@ dependencies = [
+  "getrandom 0.4.3",
+  "libc",
+  "nettle-sys",
+- "thiserror 1.0.69",
++ "thiserror 2.0.21",
+  "typenum",
+ ]
+ 
+@@ -2894,6 +2894,15 @@ dependencies = [
+  "minimal-lexical",
+ ]
+ 
++[[package]]
++name = "nom"
++version = "8.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "df9761775871bdef83bee530e60050f7e54b1105350d6884eb0fb4f46c2f9405"
++dependencies = [
++ "memchr",
++]
++
+ [[package]]
+ name = "normalize-line-endings"
+ version = "0.3.0"
+@@ -3022,7 +3031,7 @@ dependencies = [
+  "card-backend",
+  "hex-slice",
+  "log",
+- "nom",
++ "nom 7.1.3",
+  "secrecy",
+  "sha2 0.10.9",
+  "thiserror 2.0.21",
+@@ -3041,7 +3050,7 @@ dependencies = [
+  "sha1collisiondetection",
+  "sha2 0.10.9",
+  "tempfile",
+- "thiserror 1.0.69",
++ "thiserror 2.0.21",
+  "walkdir",
+  "windows-sys 0.61.2",
+ ]
+@@ -3273,6 +3282,21 @@ version = "0.2.17"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+ 
++[[package]]
++name = "pinentry"
++version = "0.8.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "014e8043c4a1705b519f37562a413378af00d0da7e423c087c6e4cb9cd770875"
++dependencies = [
++ "log",
++ "nom 8.0.0",
++ "percent-encoding",
++ "secrecy",
++ "wait-timeout",
++ "which",
++ "zeroize",
++]
++
+ [[package]]
+ name = "pkcs1"
+ version = "0.7.5"
+@@ -3511,7 +3535,7 @@ dependencies = [
+  "once_cell",
+  "socket2",
+  "tracing",
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -3875,7 +3899,7 @@ dependencies = [
+  "errno",
+  "libc",
+  "linux-raw-sys 0.4.15",
+- "windows-sys 0.52.0",
++ "windows-sys 0.59.0",
+ ]
+ 
+ [[package]]
+@@ -3888,7 +3912,7 @@ dependencies = [
+  "errno",
+  "libc",
+  "linux-raw-sys 0.12.1",
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -3945,7 +3969,7 @@ dependencies = [
+  "security-framework",
+  "security-framework-sys",
+  "webpki-root-certs",
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -4081,7 +4105,7 @@ dependencies = [
+  "rusqlite",
+  "sequoia-openpgp",
+  "smallvec",
+- "thiserror 1.0.69",
++ "thiserror 2.0.21",
+  "url",
+ ]
+ 
+@@ -4114,7 +4138,7 @@ dependencies = [
+  "sequoia-openpgp",
+  "stfu8",
+  "tempfile",
+- "thiserror 1.0.69",
++ "thiserror 2.0.21",
+  "tokio",
+ ]
+ 
+@@ -4137,7 +4161,7 @@ dependencies = [
+  "sequoia-openpgp",
+  "socket2",
+  "tempfile",
+- "thiserror 1.0.69",
++ "thiserror 2.0.21",
+  "tokio",
+  "tokio-util",
+  "winapi",
+@@ -4164,7 +4188,7 @@ dependencies = [
+  "sequoia-keystore-openpgp-card",
+  "sequoia-keystore-softkeys",
+  "sequoia-openpgp",
+- "thiserror 1.0.69",
++ "thiserror 2.0.21",
+  "tokio",
+  "tokio-util",
+ ]
+@@ -4182,7 +4206,7 @@ dependencies = [
+  "log",
+  "sequoia-openpgp",
+  "tempfile",
+- "thiserror 1.0.69",
++ "thiserror 2.0.21",
+  "tokio",
+ ]
+ 
+@@ -4264,7 +4288,7 @@ dependencies = [
+  "percent-encoding",
+  "reqwest",
+  "sequoia-openpgp",
+- "thiserror 1.0.69",
++ "thiserror 2.0.21",
+  "url",
+  "windows-sys 0.61.2",
+  "z-base-32",
+@@ -4333,7 +4357,7 @@ dependencies = [
+  "sha2 0.10.9",
+  "sha3 0.10.9",
+  "slh-dsa",
+- "thiserror 1.0.69",
++ "thiserror 2.0.21",
+  "twofish",
+  "typenum",
+  "win-crypto-ng",
+@@ -4353,7 +4377,7 @@ dependencies = [
+  "chrono",
+  "sequoia-openpgp",
+  "serde",
+- "thiserror 1.0.69",
++ "thiserror 2.0.21",
+  "toml",
+ ]
+ 
+@@ -4375,10 +4399,12 @@ dependencies = [
+  "futures-util",
+  "indicatif",
+  "libc",
++ "pinentry",
+  "predicates",
+  "regex",
+  "roff",
+  "rpassword",
++ "secrecy",
+  "sequoia-man",
+  "sequoia-openpgp",
+  "sequoia-policy-config",
+@@ -4390,7 +4416,7 @@ dependencies = [
+  "termcolor",
+  "terminal_size",
+  "textwrap",
+- "thiserror 1.0.69",
++ "thiserror 2.0.21",
+  "tokio",
+  "typenum",
+ ]
+@@ -4406,7 +4432,7 @@ dependencies = [
+  "crossbeam",
+  "sequoia-cert-store",
+  "sequoia-openpgp",
+- "thiserror 1.0.69",
++ "thiserror 2.0.21",
+ ]
+ 
+ [[package]]
+@@ -4751,7 +4777,7 @@ dependencies = [
+  "tempfile",
+  "terminal_size",
+  "textwrap",
+- "thiserror 1.0.69",
++ "thiserror 2.0.21",
+  "tokio",
+  "toml_edit",
+  "url",
+@@ -4968,7 +4994,7 @@ dependencies = [
+  "getrandom 0.4.3",
+  "once_cell",
+  "rustix 1.1.5",
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -5627,6 +5653,15 @@ dependencies = [
+  "rustls-pki-types",
+ ]
+ 
++[[package]]
++name = "which"
++version = "8.0.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "02dcfab1bfc27ac683a5d3575510a6790986484b7ff56ccfc0aece0ec490f7db"
++dependencies = [
++ "libc",
++]
++
+ [[package]]
+ name = "widestring"
+ version = "1.2.1"
+@@ -5668,7 +5703,7 @@ version = "0.1.11"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
+ dependencies = [
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+diff --git a/tool/Cargo.toml b/tool/Cargo.toml
+index 7f7bd6b..75a5253 100644
+--- a/tool/Cargo.toml
++++ b/tool/Cargo.toml
+@@ -35,7 +35,9 @@ tempfile = "3.1"
+ thiserror = { version = ">=1, <3" }
+ tokio = { version = "1.13.1" }
+ regex = "1"
++pinentry = "0.8"
+ rpassword = "7.0"
++secrecy = "0.10"
+ serde = { version = "1.0.137", features = ["derive"] }
+ terminal_size = ">=0.2.6, <0.5"
+ termcolor = "1.2.0"
+diff --git a/tool/src/common/password.rs b/tool/src/common/password.rs
+index a06c0d2..bff3b0d 100644
+--- a/tool/src/common/password.rs
++++ b/tool/src/common/password.rs
+@@ -119,6 +119,11 @@ impl<'a> prompt::Prompt for Prompt<'a> {
+             }
+         }
+ 
++        if let Some(program) = pinentry_program() {
++            return pinentry_prompt(&program, self.cancel, &prompt,
++                                   context, check);
++        }
++
+         let width = prompt.len().max(REPEAT_PROMPT.len());
+         let p0 = format!("{:>1$}: ", prompt, width);
+         let p1 = format!("{:>1$}: ", REPEAT_PROMPT, width);
+@@ -161,6 +166,143 @@ impl<'a> prompt::Prompt for Prompt<'a> {
+     }
+ }
+ 
++/// Returns the pinentry program to prompt with, if any.
++///
++/// If `SQ_PINENTRY` names a pinentry program (e.g.,
++/// `pinentry-gnome3`, or an absolute path), passwords are requested
++/// using that program instead of on the terminal.  It is only used
++/// if there is a graphical session (`WAYLAND_DISPLAY` or `DISPLAY`
++/// is set), or if there is no terminal to prompt on.  This way, sq
++/// still prompts on the terminal when used over ssh.
++fn pinentry_program() -> Option<std::ffi::OsString> {
++    let program = std::env::var_os("SQ_PINENTRY")
++        .filter(|program| ! program.is_empty())?;
++
++    let set = |var: &str| {
++        std::env::var_os(var).map(|v| ! v.is_empty()).unwrap_or(false)
++    };
++    let graphical = set("WAYLAND_DISPLAY") || set("DISPLAY");
++    let tty = std::fs::File::open("/dev/tty").is_ok();
++
++    if graphical || ! tty {
++        Some(program)
++    } else {
++        None
++    }
++}
++
++/// Word-wraps `text` at spaces so that no line is longer than
++/// `width` characters, unless a single word is.
++fn wrap(text: &str, width: usize) -> String {
++    let mut wrapped = String::with_capacity(text.len() + text.len() / width);
++    let mut line_len = 0;
++
++    for word in text.split(' ').filter(|word| ! word.is_empty()) {
++        let len = word.chars().count();
++
++        if line_len > 0 {
++            if line_len + 1 + len > width {
++                wrapped.push('\n');
++                line_len = 0;
++            } else {
++                wrapped.push(' ');
++                line_len += 1;
++            }
++        }
++
++        wrapped.push_str(word);
++        line_len += len;
++    }
++
++    wrapped
++}
++
++/// Prompts for a password using pinentry.
++///
++/// This mirrors the terminal prompt in `Prompt::prompt`: an empty
++/// password skips the prompt if `cancel` is set, the user is asked
++/// again if a password is required, and `check` failures (e.g., a
++/// wrong password) are shown in the dialog before asking again.
++/// Pressing the dialog's cancel button cancels the prompt.
++fn pinentry_prompt<'c>(program: &std::ffi::OsStr,
++                       cancel: bool,
++                       description: &str,
++                       context: &mut prompt::Context<'c>,
++                       check: &mut dyn prompt::Check<'c>)
++    -> std::result::Result<prompt::Response, prompt::Error>
++{
++    use secrecy::ExposeSecret;
++
++    let other = |err: anyhow::Error| {
++        prompt::Error::Other(std::sync::Arc::new(err))
++    };
++
++    let title = context.title();
++    // pinentry dialogs (e.g., pinentry-qt) size themselves to the
++    // longest line, and our prompts are a single, long line.
++    let description = wrap(description, 72);
++    let description = description.as_str();
++    let mut error: Option<String> = None;
++
++    loop {
++        let result = {
++            let mut input = pinentry::PassphraseInput::with_binary(program)
++                .ok_or_else(|| other(anyhow::anyhow!(
++                    "pinentry program {:?} (from SQ_PINENTRY) not found",
++                    program)))?;
++
++            input
++                .with_title(&title)
++                .with_description(description)
++                .with_prompt("Password:");
++
++            if context.reason().confirm() {
++                input.with_confirmation(REPEAT_PROMPT,
++                                        "The passwords do not match");
++            }
++
++            if let Some(error) = error.as_deref() {
++                input.with_error(error);
++            }
++
++            input.interact()
++        };
++
++        let password = match result {
++            Ok(password) => password,
++            Err(pinentry::Error::Cancelled) => {
++                return Err(prompt::Error::Cancelled(None));
++            }
++            Err(err) => {
++                return Err(other(anyhow::anyhow!(
++                    "Running pinentry {:?}: {}", program, err)));
++            }
++        };
++        let password: &str = password.expose_secret();
++
++        if password.is_empty() {
++            if cancel {
++                return Err(prompt::Error::Cancelled(None));
++            } else if ! context.reason().optional() {
++                error = Some("You must enter a password.".into());
++                continue;
++            }
++        }
++
++        let response = if password.is_empty() {
++            prompt::Response::NoPassword
++        } else {
++            prompt::Response::Password(password.into())
++        };
++
++        if let Err(err) = check.check(context, &response) {
++            error = Some(err.to_string());
++        } else {
++            return Ok(response);
++        }
++    }
++}
++
+ // When the password is wrong, we often get an unexpected eof.  This
+ // message is confusing for a user; suppress it.
+ fn flatten_eof(err: anyhow::Error) -> Option<anyhow::Error> {
