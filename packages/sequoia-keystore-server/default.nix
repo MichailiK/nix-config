@@ -2,7 +2,7 @@
   applyPatches,
   fetchFromGitLab,
   lib,
-  nettle,
+  openssl,
   rustPlatform,
   pkg-config,
   capnproto,
@@ -11,21 +11,31 @@
 }:
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "sequoia-keystore-server";
-  version = "0.2.0";
+  # The server crate was last released as 0.2.1; the newest tag in the
+  # workspace (softkeys/v0.7.3, == main as of writing) carries it together
+  # with the openpgp-card backend 0.2.2 (openpgp-card 0.7).
+  version = "0.2.1-unstable-2026-10-05";
 
   src = applyPatches {
     src = fetchFromGitLab {
       owner = "sequoia-pgp";
       repo = "sequoia-keystore";
-      tag = "server/v${finalAttrs.version}";
-      hash = "sha256-UqlrMh1dDnykr69kR+fikx+mk9WsF9Y8jsfazKCvXV4=";
+      rev = "59a24f2885489b7acbfaab8732d9b4b3e2c13bc3"; # softkeys/v0.7.3
+      hash = "sha256-Z4hkyTk4oEVKBKrX+d07Acps8v5ReQ1MCRR45PeEUkg=";
     };
+    # - enable the (opt-in) openpgp-card backend in the server
+    # - bump sequoia-openpgp to 2.5.1 (matching sq 1.5.1)
     patches = [./cargo.patch];
   };
 
-  cargoHash = "sha256-uTpJzYncRQBs/mXiJylqmNw0/j4ia1MM4hhZ20g9Muw=";
+  cargoHash = "sha256-ZQYQijj2v1QK+rmHo6VQIc6PR8TGSfyTRziv9NWFGsk=";
 
   buildAndTestSubdir = "server";
+
+  # Use OpenSSL instead of Nettle: Nettle has no ML-DSA/ML-KEM, so PQC
+  # (RFC 9980) secret key operations in the keystore would fail.
+  buildNoDefaultFeatures = true;
+  buildFeatures = ["crypto-openssl"];
 
   nativeBuildInputs = [
     pkg-config
@@ -34,19 +44,19 @@ rustPlatform.buildRustPackage (finalAttrs: {
   ];
 
   buildInputs = [
-    nettle
+    openssl
     pcsclite.dev
   ];
 
-  fixupPhase = ''
-    runHook preFixup
-
-    mkdir -p $out/lib/sequoia
-    mv $out/bin/* $out/lib/sequoia
+  # sq (via sequoia-ipc) execs $PREFIX/libexec/sequoia/sequoia-keystore; if
+  # that's missing it silently falls back to an in-process keystore.
+  postInstall = ''
+    mkdir -p $out/libexec/sequoia
+    mv $out/bin/* $out/libexec/sequoia
     rm -r $out/bin
-
-    runHook postFixup
   '';
 
-  doCheck = true;
+  # dev-dependencies pin sequoia-openpgp/crypto-nettle, which conflicts with
+  # crypto-openssl.
+  doCheck = false;
 })

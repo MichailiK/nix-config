@@ -9,10 +9,11 @@
     inherit
       (pkgs)
       gnupg
-      sequoia-sq
       sequoia-sqv
       yubikey-manager
       ;
+    # OpenSSL backend (RFC 9980 PQC) + openpgp-card keystore server
+    inherit (iliPkgs) sequoia-sq;
   };
   # TODO uncomment once the issues with sequoia addressed below are resolved
   # programs.gnupg.package = iliPkgs.gpg-sequoia-chameleon;

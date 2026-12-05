@@ -1,32 +1,50 @@
 {
+  lib,
   pkgs,
   sequoia-keystore-server,
   ...
 }:
 pkgs.sequoia-sq.overrideAttrs (final: prev: {
+  version = "1.5.1";
+
   src = pkgs.applyPatches {
     src = pkgs.fetchFromGitLab {
       owner = "sequoia-pgp";
       repo = "sequoia-sq";
-      tag = "v1.3.1";
-      hash = "sha256-lM+j1KtH3U/lbPXnKALAP75YokDufbdz8s8bjb0VXUY=";
+      tag = "sequoia-sq/v${final.version}";
+      hash = "sha256-HZQ3/VOuDqwknlyV/hLuQOnEdUtGgx5EnpSxl8UczzE=";
     };
+    # - enable sequoia-keystore's openpgp-card backend
+    # - bump sequoia-openpgp to 2.5.1
     patches = [./cargo.patch];
   };
 
-  env = (prev.env or {}) // {PREFIX = sequoia-keystore-server.outPath;};
-
-  buildInputs =
-    (prev.buildInputs or [])
-    ++ [
-      pkgs.pcsclite.dev
-    ];
-
-  cargoDeps = pkgs.rustPlatform.importCargoLock {
-    lockFile = final.src + "/Cargo.lock";
-    allowBuiltinFetchGit = true;
+  cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
+    inherit (final) src;
+    name = "${final.pname}-${final.version}";
+    hash = "sha256-eMD6mCOSV6iUPrd51TmEpnAc2PaHQ5loIQgX4A02Tts=";
   };
 
-  # integration::sq_key_delete::ambiguous stdout integration test failure
+  env =
+    (prev.env or {})
+    # Where sq looks for the external keystore server
+    # ($PREFIX/libexec/sequoia/sequoia-keystore).
+    // {PREFIX = sequoia-keystore-server.outPath;};
+
+  # OpenSSL instead of Nettle, for RFC 9980 (ML-DSA/ML-KEM/SLH-DSA).
+  # overrideAttrs bypasses buildRustPackage's buildFeatures handling, so set
+  # the hook's variables directly.
+  cargoBuildNoDefaultFeatures = true;
+  cargoBuildFeatures = ["crypto-openssl" "dane-client"];
+
+  buildInputs =
+    (lib.remove pkgs.nettle (prev.buildInputs or []))
+    ++ [
+      pkgs.pcsclite.dev
+      pkgs.aws-lc
+    ];
+
+  # dev-dependencies pin sequoia-openpgp/crypto-nettle, which conflicts with
+  # crypto-openssl.
   doCheck = false;
 })

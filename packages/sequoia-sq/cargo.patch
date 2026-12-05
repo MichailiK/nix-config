@@ -1,8 +1,8 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index b491b7c..7410e34 100644
+index 7367874..8056058 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -496,6 +496,27 @@ dependencies = [
+@@ -508,6 +508,27 @@ dependencies = [
   "capnp",
  ]
  
@@ -17,9 +17,9 @@ index b491b7c..7410e34 100644
 +
 +[[package]]
 +name = "card-backend-pcsc"
-+version = "0.5.0"
++version = "0.5.2"
 +source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "68bb0b707b1b6b058ed93abd70ef65703ed6fd4150d32a0d735b78cfa61cbb35"
++checksum = "78ce74865d9359eb375834f907c25515e8f7f1d1de71b6414e9f17e66d042d80"
 +dependencies = [
 + "card-backend",
 + "iso7816-tlv",
@@ -30,9 +30,108 @@ index b491b7c..7410e34 100644
  [[package]]
  name = "cast5"
  version = "0.11.1"
-@@ -1637,6 +1658,12 @@ version = "0.3.9"
+@@ -944,14 +965,14 @@ dependencies = [
+ 
+ [[package]]
+ name = "curve25519-dalek"
+-version = "4.1.3"
++version = "5.1.0"
  source = "registry+https://github.com/rust-lang/crates.io-index"
- checksum = "d231dfb89cfffdbc30e7fc41579ed6066ad03abda9e567ccafae602b97ec5024"
+-checksum = "97fb8b7c4503de7d6ae7b42ab72a5a59857b4c937ec27a3d4539dba95b5ab2be"
++checksum = "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
+ dependencies = [
+  "cfg-if",
+- "cpufeatures 0.2.17",
++ "cpufeatures 0.3.1",
+  "curve25519-dalek-derive",
+- "digest 0.10.7",
++ "digest 0.11.3",
+  "fiat-crypto",
+  "rustc_version",
+  "subtle",
+@@ -1166,7 +1187,7 @@ dependencies = [
+  "libc",
+  "option-ext",
+  "redox_users 0.5.3",
+- "windows-sys 0.59.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -1197,7 +1218,7 @@ dependencies = [
+  "num-traits",
+  "pkcs8 0.10.2",
+  "rfc6979",
+- "sha2",
++ "sha2 0.10.9",
+  "signature 2.2.0",
+  "zeroize",
+ ]
+@@ -1267,25 +1288,22 @@ dependencies = [
+ 
+ [[package]]
+ name = "ed25519"
+-version = "2.2.3"
++version = "3.0.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "115531babc129696a58c64a4fef0a8bf9e9698629fb97e9e40767d235cfbcd53"
++checksum = "29fcf32e6c73d1079f83ab4d782de2d81620346a5f38c6237a86a22f8368980a"
+ dependencies = [
+- "pkcs8 0.10.2",
+- "signature 2.2.0",
++ "signature 3.0.0",
+ ]
+ 
+ [[package]]
+ name = "ed25519-dalek"
+-version = "2.2.0"
++version = "3.0.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "70e796c081cee67dc755e1a36a0a172b897fab85fc3f6bc48307991f64e4eca9"
++checksum = "6ebaa1a2bf1290ab3bfe5a7b771d050ebffab2711c19a81691c683a5144a25de"
+ dependencies = [
+  "curve25519-dalek",
+  "ed25519",
+- "rand_core 0.6.4",
+- "serde",
+- "sha2",
++ "sha2 0.11.0",
+  "subtle",
+  "zeroize",
+ ]
+@@ -1387,7 +1405,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
+ dependencies = [
+  "libc",
+- "windows-sys 0.59.0",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+@@ -1416,7 +1434,7 @@ checksum = "0ce92ff622d6dadf7349484f42c93271a0d49b7cc4d466a936405bacbe10aa78"
+ dependencies = [
+  "cfg-if",
+  "rustix 1.1.5",
+- "windows-sys 0.59.0",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+@@ -1432,9 +1450,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "fiat-crypto"
+-version = "0.2.9"
++version = "0.3.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "28dea519a9695b9977216879a3ebfddf92f1c08c05d984f8996aecd6ecdc811d"
++checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
+ 
+ [[package]]
+ name = "filetime"
+@@ -1840,6 +1858,12 @@ version = "0.5.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
  
 +[[package]]
 +name = "hex-slice"
@@ -41,11 +140,11 @@ index b491b7c..7410e34 100644
 +checksum = "5491a308e0214554f07a81d8944abe45f552871c12e3c3c6e7e5d354039a6c4c"
 +
  [[package]]
- name = "hickory-client"
- version = "0.24.4"
-@@ -2120,6 +2147,15 @@ version = "1.70.1"
+ name = "hickory-net"
+ version = "0.26.4"
+@@ -2292,6 +2316,15 @@ version = "1.70.2"
  source = "registry+https://github.com/rust-lang/crates.io-index"
- checksum = "7943c866cc5cd64cbc25b2e01621d07fa8eb2a1a23160ee81ce38704e97b8ecf"
+ checksum = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695"
  
 +[[package]]
 +name = "iso7816-tlv"
@@ -53,36 +152,92 @@ index b491b7c..7410e34 100644
 +source = "registry+https://github.com/rust-lang/crates.io-index"
 +checksum = "7660d28d24a831d690228a275d544654a30f3b167a8e491cf31af5fe5058b546"
 +dependencies = [
-+ "untrusted",
++ "untrusted 0.9.0",
 +]
 +
  [[package]]
  name = "itertools"
- version = "0.11.0"
-@@ -2640,6 +2676,22 @@ version = "0.3.1"
+ version = "0.13.0"
+@@ -2815,7 +2848,7 @@ dependencies = [
+  "getrandom 0.4.3",
+  "libc",
+  "nettle-sys",
+- "thiserror 2.0.21",
++ "thiserror 1.0.69",
+  "typenum",
+ ]
+ 
+@@ -2882,7 +2915,7 @@ version = "0.50.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
+ dependencies = [
+- "windows-sys 0.59.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -2980,6 +3013,21 @@ version = "0.3.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
  
 +[[package]]
 +name = "openpgp-card"
-+version = "0.5.1"
++version = "0.7.3"
 +source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "56d9f9032bc868b82b289dddf471434b96c1f229898c2497d847c5b056a2cc6d"
++checksum = "dfe28dfe068394559d52390c0d1f3081e161f58e158c368d5da668c426cd81b7"
 +dependencies = [
 + "card-backend",
-+ "chrono",
 + "hex-slice",
 + "log",
 + "nom",
 + "secrecy",
-+ "sha2",
-+ "thiserror 1.0.69",
++ "sha2 0.10.9",
++ "thiserror 2.0.21",
 +]
 +
  [[package]]
  name = "openpgp-cert-d"
- version = "0.3.4"
-@@ -2791,6 +2843,25 @@ version = "1.0.15"
+ version = "0.3.5"
+@@ -2991,9 +3039,9 @@ dependencies = [
+  "fd-lock",
+  "libc",
+  "sha1collisiondetection",
+- "sha2",
++ "sha2 0.10.9",
+  "tempfile",
+- "thiserror 2.0.21",
++ "thiserror 1.0.69",
+  "walkdir",
+  "windows-sys 0.61.2",
+ ]
+@@ -3045,7 +3093,7 @@ dependencies = [
+  "ecdsa",
+  "elliptic-curve",
+  "primeorder",
+- "sha2",
++ "sha2 0.10.9",
+ ]
+ 
+ [[package]]
+@@ -3057,7 +3105,7 @@ dependencies = [
+  "ecdsa",
+  "elliptic-curve",
+  "primeorder",
+- "sha2",
++ "sha2 0.10.9",
+ ]
+ 
+ [[package]]
+@@ -3071,7 +3119,7 @@ dependencies = [
+  "elliptic-curve",
+  "primeorder",
+  "rand_core 0.6.4",
+- "sha2",
++ "sha2 0.10.9",
+ ]
+ 
+ [[package]]
+@@ -3114,6 +3162,25 @@ version = "1.0.15"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
  
@@ -92,7 +247,7 @@ index b491b7c..7410e34 100644
 +source = "registry+https://github.com/rust-lang/crates.io-index"
 +checksum = "7dd833ecf8967e65934c49d3521a175929839bf6d0e497f3bd0d3a2ca08943da"
 +dependencies = [
-+ "bitflags",
++ "bitflags 2.13.2",
 + "pcsc-sys",
 +]
 +
@@ -108,39 +263,115 @@ index b491b7c..7410e34 100644
  [[package]]
  name = "pem-rfc7468"
  version = "0.7.0"
-@@ -3493,6 +3564,15 @@ dependencies = [
+@@ -3444,7 +3511,7 @@ dependencies = [
+  "once_cell",
+  "socket2",
+  "tracing",
+- "windows-sys 0.59.0",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+@@ -3808,7 +3875,7 @@ dependencies = [
+  "errno",
+  "libc",
+  "linux-raw-sys 0.4.15",
+- "windows-sys 0.59.0",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+@@ -3821,7 +3888,7 @@ dependencies = [
+  "errno",
+  "libc",
+  "linux-raw-sys 0.12.1",
+- "windows-sys 0.59.0",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+@@ -3878,7 +3945,7 @@ dependencies = [
+  "security-framework",
+  "security-framework-sys",
+  "webpki-root-certs",
+- "windows-sys 0.59.0",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+@@ -3950,6 +4017,15 @@ dependencies = [
   "zeroize",
  ]
  
 +[[package]]
 +name = "secrecy"
-+version = "0.8.0"
++version = "0.10.3"
 +source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "9bd1c54ea06cfd2f6b63219704de0b9b4f72dcc2b8fdef820be6cd799780e91e"
++checksum = "e891af845473308773346dc847b2c23ee78fe442e0472ac50e22a18a93d3ae5a"
 +dependencies = [
 + "zeroize",
 +]
 +
  [[package]]
  name = "security-framework"
- version = "2.11.1"
-@@ -3628,6 +3708,7 @@ dependencies = [
+ version = "3.7.0"
+@@ -4005,7 +4081,7 @@ dependencies = [
+  "rusqlite",
+  "sequoia-openpgp",
+  "smallvec",
+- "thiserror 2.0.21",
++ "thiserror 1.0.69",
+  "url",
+ ]
+ 
+@@ -4038,7 +4114,7 @@ dependencies = [
+  "sequoia-openpgp",
+  "stfu8",
+  "tempfile",
+- "thiserror 2.0.21",
++ "thiserror 1.0.69",
+  "tokio",
+ ]
+ 
+@@ -4061,7 +4137,7 @@ dependencies = [
+  "sequoia-openpgp",
+  "socket2",
+  "tempfile",
+- "thiserror 2.0.21",
++ "thiserror 1.0.69",
+  "tokio",
+  "tokio-util",
+  "winapi",
+@@ -4085,9 +4161,10 @@ dependencies = [
   "sequoia-ipc",
   "sequoia-keystore-backend",
   "sequoia-keystore-gpg-agent",
 + "sequoia-keystore-openpgp-card",
   "sequoia-keystore-softkeys",
   "sequoia-openpgp",
-  "thiserror 2.0.12",
-@@ -3670,6 +3751,24 @@ dependencies = [
+- "thiserror 2.0.21",
++ "thiserror 1.0.69",
+  "tokio",
+  "tokio-util",
+ ]
+@@ -4105,7 +4182,7 @@ dependencies = [
+  "log",
+  "sequoia-openpgp",
+  "tempfile",
+- "thiserror 2.0.21",
++ "thiserror 1.0.69",
+  "tokio",
+ ]
+ 
+@@ -4127,6 +4204,24 @@ dependencies = [
   "tokio",
  ]
  
 +[[package]]
 +name = "sequoia-keystore-openpgp-card"
-+version = "0.2.1"
++version = "0.2.2"
 +source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "970488470a939f09258c748fce866ca240f7b5ec66df3532c8b60148c39a2351"
++checksum = "06bf2925ec5705854da16fb7916a67b8a20772495cd10a42d6b758942258d137"
 +dependencies = [
 + "anyhow",
 + "async-trait",
@@ -156,17 +387,177 @@ index b491b7c..7410e34 100644
 +
  [[package]]
  name = "sequoia-keystore-softkeys"
- version = "0.7.0"
-diff --git a/Cargo.toml b/Cargo.toml
-index b0d655d..882bf42 100644
---- a/Cargo.toml
-+++ b/Cargo.toml
-@@ -51,7 +51,7 @@ once_cell = "1.17"
- reqwest = { version = ">=0.12, <0.13", features = ["hickory-dns", "stream"] }
- sequoia-cert-store = { version = "0.7", default-features = false }
- sequoia-ipc = { version = "0.36", default-features = false }
+ version = "0.7.3"
+@@ -4169,7 +4264,7 @@ dependencies = [
+  "percent-encoding",
+  "reqwest",
+  "sequoia-openpgp",
+- "thiserror 2.0.21",
++ "thiserror 1.0.69",
+  "url",
+  "windows-sys 0.61.2",
+  "z-base-32",
+@@ -4177,9 +4272,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "sequoia-openpgp"
+-version = "2.5.0"
++version = "2.5.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "30c165a7f766466e96b56d9d7dbd94a73261a666943384f36bd95d8b4abda554"
++checksum = "6a34b9872c1b2fb964545df58e41927a705f7f7ed06db2a592d95502d58eb18d"
+ dependencies = [
+  "aes",
+  "aes-gcm",
+@@ -4205,7 +4300,6 @@ dependencies = [
+  "eax",
+  "ecb",
+  "ecdsa",
+- "ed25519",
+  "ed25519-dalek",
+  "flate2",
+  "getrandom 0.2.17",
+@@ -4236,10 +4330,10 @@ dependencies = [
+  "ripemd",
+  "rsa",
+  "sha1collisiondetection",
+- "sha2",
++ "sha2 0.10.9",
+  "sha3 0.10.9",
+  "slh-dsa",
+- "thiserror 2.0.21",
++ "thiserror 1.0.69",
+  "twofish",
+  "typenum",
+  "win-crypto-ng",
+@@ -4259,7 +4353,7 @@ dependencies = [
+  "chrono",
+  "sequoia-openpgp",
+  "serde",
+- "thiserror 2.0.21",
++ "thiserror 1.0.69",
+  "toml",
+ ]
+ 
+@@ -4312,7 +4406,7 @@ dependencies = [
+  "crossbeam",
+  "sequoia-cert-store",
+  "sequoia-openpgp",
+- "thiserror 2.0.21",
++ "thiserror 1.0.69",
+ ]
+ 
+ [[package]]
+@@ -4410,6 +4504,17 @@ dependencies = [
+  "digest 0.10.7",
+ ]
+ 
++[[package]]
++name = "sha2"
++version = "0.11.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "446ba717509524cb3f22f17ecc096f10f4822d76ab5c0b9822c5f9c284e825f4"
++dependencies = [
++ "cfg-if",
++ "cpufeatures 0.3.1",
++ "digest 0.11.3",
++]
++
+ [[package]]
+ name = "sha3"
+ version = "0.10.9"
+@@ -4533,7 +4638,7 @@ dependencies = [
+  "hybrid-array 0.3.1",
+  "pkcs8 0.10.2",
+  "rand_core 0.6.4",
+- "sha2",
++ "sha2 0.10.9",
+  "sha3 0.10.9",
+  "signature 2.2.0",
+  "typenum",
+@@ -4863,7 +4968,7 @@ dependencies = [
+  "getrandom 0.4.3",
+  "once_cell",
+  "rustix 1.1.5",
+- "windows-sys 0.59.0",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+@@ -4892,7 +4997,7 @@ version = "1.2.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "d8c27177b12a6399ffc08b98f76f7c9a1f4fe9fc967c784c5a071fa8d93cf7e1"
+ dependencies = [
+- "windows-sys 0.59.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -4911,7 +5016,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "230a1b821ccbd75b185820a1f1ff7b14d21da1e442e22c0863ea5f08771a8874"
+ dependencies = [
+  "rustix 1.1.5",
+- "windows-sys 0.59.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -5563,7 +5668,7 @@ version = "0.1.11"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
+ dependencies = [
+- "windows-sys 0.48.0",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+@@ -5840,12 +5945,12 @@ dependencies = [
+ 
+ [[package]]
+ name = "x25519-dalek"
+-version = "2.0.1"
++version = "3.0.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c7e468321c81fb07fa7f4c636c3972b9100f0346e5b6a9f2bd0603a52f7ed277"
++checksum = "e7e8131a03190127fb2263afc72b322ecadae46b6ff8c6f399ff5d02f5559af6"
+ dependencies = [
+  "curve25519-dalek",
+- "rand_core 0.6.4",
++ "rand_core 0.10.1",
+  "zeroize",
+ ]
+ 
+@@ -5962,20 +6067,6 @@ name = "zeroize"
+ version = "1.9.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "e13c156562582aa81c60cb29407084cdb54c4164760106ab78e6c5b0858cf64e"
+-dependencies = [
+- "zeroize_derive",
+-]
+-
+-[[package]]
+-name = "zeroize_derive"
+-version = "1.5.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3c50655cbb0fe3fc43170059e702f1ce5e19b84cec58dc87b037a09935c2f328"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 2.0.119",
+-]
+ 
+ [[package]]
+ name = "zerotrie"
+diff --git a/lib/Cargo.toml b/lib/Cargo.toml
+index 15740d7..8add468 100644
+--- a/lib/Cargo.toml
++++ b/lib/Cargo.toml
+@@ -35,7 +35,7 @@ rusqlite = ">=0.31, <0.41"
+ sequoia-autocrypt = { version = "0.26", default-features = false }
+ sequoia-cert-store = { version = "0.7.6", default-features = false }
+ sequoia-directories = "0.1"
 -sequoia-keystore = { version = "0.7" }
 +sequoia-keystore = { version = "0.7", features = ["openpgp-card"] }
- sequoia-wot = { version = "0.14", default-features = false }
- tempfile = "3.1"
- thiserror = { version = ">=1, <3" }
+ sequoia-ipc = { version = "0.36", default-features = false }
+ sequoia-net = { version = "0.32", default-features = false, features = ["reqwest"], optional = true }
+ sequoia-openpgp = { version = "2.5", default-features = false, features = ["compression"] }
