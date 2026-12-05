@@ -23,9 +23,15 @@ rustPlatform.buildRustPackage (finalAttrs: {
       rev = "59a24f2885489b7acbfaab8732d9b4b3e2c13bc3"; # softkeys/v0.7.3
       hash = "sha256-Z4hkyTk4oEVKBKrX+d07Acps8v5ReQ1MCRR45PeEUkg=";
     };
-    # - enable the (opt-in) openpgp-card backend in the server
-    # - bump sequoia-openpgp to 2.5.1 (matching sq 1.5.1)
-    patches = [./cargo.patch];
+
+    patches = [
+      # enable the (opt-in) openpgp-card backend in the server
+      # and bump sequoia-openpgp to 2.5.1 (matching sq 1.5.1)
+      ./cargo.patch
+      # reopen a card whose PC/SC handle went stale (pcscd restarted, card reinserted)
+      # instead of failing with `NoService` until the keystore server is restarted
+      ./openpgp-card-reopen.patch
+    ];
   };
 
   cargoHash = "sha256-ZQYQijj2v1QK+rmHo6VQIc6PR8TGSfyTRziv9NWFGsk=";

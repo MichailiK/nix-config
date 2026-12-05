@@ -1,0 +1,133 @@
+diff --git a/openpgp-card/src/lib.rs b/openpgp-card/src/lib.rs
+index 3d646de..e883960 100644
+--- a/openpgp-card/src/lib.rs
++++ b/openpgp-card/src/lib.rs
+@@ -129,6 +129,56 @@ struct DeviceInternal {
+     keys: HashMap<Fingerprint, Key>,
+ }
+ 
++impl DeviceInternal {
++    /// Makes sure that `self.card` is usable, reopening it if not.
++    ///
++    /// The card handle holds on to a PC/SC context.  If pcscd is
++    /// restarted (e.g., it exits when idle and is socket activated
++    /// again, or it is restarted by the service manager), or the card
++    /// is removed and reinserted, that context or handle becomes
++    /// stale, and every operation fails with, e.g., `NoService`
++    /// until the keystore is restarted.
++    ///
++    /// Starting a transaction talks to the card (it reads the
++    /// application related data), so it is a reliable liveness
++    /// check.  If it fails, we look up the card by its ident using a
++    /// fresh PC/SC context, and replace the handle.  Errors are only
++    /// logged: the caller's own transaction will then fail and report
++    /// the error as before.
++    ///
++    /// Note: Any cached passwords are verified again by `sign` and
++    /// `decrypt_ciphertext` at the start of each transaction, so
++    /// reopening the card does not require the user to unlock the
++    /// key again.
++    fn ensure_open(&mut self) {
++        match self.card.transaction() {
++            Ok(_) => return,
++            Err(err) => {
++                log::debug!("OpenPGP card {} is not usable ({}), reopening",
++                            self.id, err);
++            }
++        }
++
++        let backends = match card_backend_pcsc::PcscBackend::card_backends(None) {
++            Ok(backends) => backends,
++            Err(err) => {
++                log::debug!("Listing openpgp cards using PC/SC: {}", err);
++                return;
++            }
++        };
++
++        match openpgp_card::Card::open_by_ident(backends, &self.id) {
++            Ok(card) => {
++                log::debug!("Reopened OpenPGP card {}", self.id);
++                self.card = card;
++            }
++            Err(err) => {
++                log::debug!("Reopening OpenPGP card {}: {}", self.id, err);
++            }
++        }
++    }
++}
++
+ #[derive(Clone)]
+ pub struct Key {
+     // The fingerprint is also the id.
+@@ -310,6 +360,7 @@ impl BackendInternal {
+                 }
+             }
+ 
++            let mut card = Some(card);
+             let device = if let Some(device) = device {
+                 // Already known.
+                 device
+@@ -320,7 +371,7 @@ impl BackendInternal {
+                     inner: Arc::new(Mutex::new(DeviceInternal {
+                         id: id.clone(),
+                         keys: HashMap::new(),
+-                        card: card,
++                        card: card.take().expect("not yet used"),
+                         pinpad,
+                     })),
+                 };
+@@ -332,6 +383,14 @@ impl BackendInternal {
+ 
+             let mut device_internal = device.inner.lock().await;
+ 
++            if let Some(card) = card.take() {
++                // The device is already known.  Use the handle we just
++                // opened: the old one may be stale (pcscd was restarted,
++                // the card was reinserted, etc.).
++                device_internal.card = card;
++                device_internal.pinpad = pinpad;
++            }
++
+             let fprs = &[
+                 (fprs.signature(), KeyType::Signing),
+                 (fprs.decryption(), KeyType::Decryption),
+@@ -644,6 +703,7 @@ impl backend::KeyHandle for Key {
+             return Protection::ExternalPassword(None);
+         }
+ 
++        device_internal.ensure_open();
+         let mut tx = match device_internal.card.transaction() {
+             Ok(tx) => tx,
+             Err(err) => {
+@@ -708,6 +768,7 @@ impl backend::KeyHandle for Key {
+             return PasswordSource::ExternalSideEffect;
+         }
+ 
++        device_internal.ensure_open();
+         let mut tx = match device_internal.card.transaction() {
+             Ok(tx) => tx,
+             Err(err) => {
+@@ -786,6 +847,7 @@ impl backend::KeyHandle for Key {
+ 
+         let pinpad = device_internal.pinpad;
+ 
++        device_internal.ensure_open();
+         let mut tx = match device_internal.card.transaction() {
+             Ok(tx) => tx,
+             Err(err) => {
+@@ -883,6 +945,7 @@ impl backend::KeyHandle for Key {
+         drop(key_internal);
+         let mut device_internal = device.inner.lock().await;
+ 
++        device_internal.ensure_open();
+         let mut tx = match device_internal.card.transaction() {
+             Ok(tx) => tx,
+             Err(err) => {
+@@ -997,6 +1060,7 @@ impl backend::KeyHandle for Key {
+         drop(key_internal);
+         let mut device_internal = device.inner.lock().await;
+ 
++        device_internal.ensure_open();
+         let mut tx = match device_internal.card.transaction() {
+             Ok(tx) => tx,
+             Err(err) => {
