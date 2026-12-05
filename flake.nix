@@ -17,15 +17,21 @@
     nixpkgs = inputs.nixpkgs-nixos-unstable;
     lib = nixpkgs.lib;
 
-    ilib = import ./ilib {inherit inputs nixpkgs lib;};
-    modules = import ./modules {inherit lib ilib;};
-    iliPresets = import ./presets {inherit lib ilib;};
-    iliPackages' = import ./packages {inherit inputs nixpkgs lib ilib modules iliPresets;};
+    # Each part of this flake gets passed all the others (like ilib/default.nix)
+    args = lib.fix (self: {
+      inherit inputs nixpkgs lib;
+      ilib = import ./ilib self;
+      modules = import ./modules self;
+      iliPresets = import ./presets self;
+      iliPackages' = import ./packages self;
+    });
+    inherit (args) ilib modules iliPackages';
+
     hive = ilib.hive.mkHive {
       nodeArgs = {
         defaultNixpkgs = nixpkgs;
-        metaArgs = {inherit inputs nixpkgs lib ilib modules iliPresets iliPackages';};
-        specialArgs = {inherit inputs nixpkgs lib ilib modules iliPresets iliPackages';};
+        metaArgs = args;
+        specialArgs = args;
         modules = builtins.attrValues modules;
       };
       directory = ./hive;
