@@ -46,7 +46,10 @@
   };
 
   swapDevices = [
-    {device = "/dev/disk/by-uuid/02a2b473-bb38-49d7-9ee2-4728858744ae";}
+    {
+      device = "/dev/disk/by-partuuid/6b1bd99b-4e79-4636-aa85-418432ca7439";
+      randomEncryption.enable = true;
+    }
   ];
 
   # Enables DHCP on each ethernet and wireless interface. In case of scripted networking
