@@ -9,6 +9,19 @@
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
     };
+    # The nixpkgs default, minus Ed25519 (elliptic curves may be broken as per
+    # NSA's December 2026 advisory)
+    hostKeys = [
+      {
+        type = "mldsa44-ed25519";
+        path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
+      }
+      {
+        type = "rsa";
+        bits = 4096;
+        path = "/etc/ssh/ssh_host_rsa_key";
+      }
+    ];
   };
 
   # Filter internet SSH scans/bruteforce noise out of the journal.

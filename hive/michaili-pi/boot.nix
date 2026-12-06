@@ -25,14 +25,18 @@
   mainPkgs = pkgs;
   cfg = config.mich.pi;
 
-  # Placeholder so this config can build on its own
-  exampleInitrdHostKey = "${(import (pkgs.path + "/nixos/tests/ssh-keys.nix") pkgs).snakeOilEd25519PrivateKey}";
+  # Placeholder so this config can build on its own. Generated at build time
+  # (nixpkgs has no ML-DSA "snakeoil" key), world-readable in the Nix store.
+  exampleInitrdHostKey = pkgs.runCommand "example-initrd-ssh-host-key" {
+    nativeBuildInputs = [pkgs.buildPackages.openssh];
+  } ''ssh-keygen -q -t mldsa44-ed25519 -N "" -C "" -f key && mv key $out'';
 
-  initrdHostKeys =
-    {"/etc/ssh/ssh_host_ed25519_key" = cfg.initrdSshHostKey;}
-    // lib.optionalAttrs (cfg.initrdSshMldsaHostKey != null) {
-      "/etc/ssh/ssh_host_mldsa44_ed25519_key" = cfg.initrdSshMldsaHostKey;
-    };
+  initrdHostKeys = {
+    "/etc/ssh/ssh_host_mldsa44_ed25519_key" =
+      if cfg.initrdSshHostKey != null
+      then cfg.initrdSshHostKey
+      else exampleInitrdHostKey;
+  };
   initrdHostKeyPaths = builtins.attrNames initrdHostKeys;
 
   # Minimal NixOS running entirely from RAM.
@@ -77,6 +81,8 @@
           };
 
           services.openssh.enable = true;
+          # Same key types as the main system generated in RAM each boot
+          services.openssh.hostKeys = config.services.openssh.hostKeys;
           users.users.root.openssh.authorizedKeys.keys = config.mich.hive.defaultUser.authorizedKeys;
 
           environment.systemPackages = builtins.attrValues {
@@ -156,32 +162,22 @@
   '';
 in {
   options.mich.pi.initrdSshHostKey = lib.mkOption {
-    type = lib.types.path;
-    default = exampleInitrdHostKey;
-    description = ''
-      Private ed25519 host key for the initrd's sshd (LUKS unlock and rescue shell).
-      The extlinux bootloader can't inject initrd secrets, so this key ends up
-      in the Nix store & on the unencrypted SD card, hence it MUST ONLY be used
-      for the initrd. Defaults to nixpkgs' "snakeoil" test key, which must never
-      be trusted.
-    '';
-  };
-
-  options.mich.pi.initrdSshMldsaHostKey = lib.mkOption {
     type = lib.types.nullOr lib.types.path;
     default = null;
     description = ''
-      Private mldsa44-ed25519 (post-quantum) host key for the initrd's sshd, in
-      addition to `mich.pi.initrdSshHostKey` and with the same caveats.
-      The initrd's sshd doesn't offer a post-quantum host key if this is unset.
+      Private mldsa44-ed25519 host key for the initrd's sshd (LUKS unlock and
+      rescue shell). The extlinux bootloader can't inject initrd secrets, so
+      this key ends up in the Nix store & on the unencrypted SD card, hence it
+      MUST ONLY be used for the initrd. If unset, a placeholder key is generated
+      at build time, which must never be trusted.
     '';
   };
 
   config = {
-    warnings = lib.optional (toString cfg.initrdSshHostKey == exampleInitrdHostKey) ''
-      michaili-pi: the initrd SSH server uses the PUBLIC nixpkgs "snakeoil" test
-      host key (mich.pi.initrdSshHostKey is unset).
-      DO NOT trust the snekaoil test host key.
+    warnings = lib.optional (cfg.initrdSshHostKey == null) ''
+      michaili-pi: the initrd SSH server uses a placeholder host key from the
+      world-readable Nix store (mich.pi.initrdSshHostKey is unset).
+      DO NOT trust the placeholder host key.
     '';
 
     boot.loader.generic-extlinux-compatible.configurationLimit = 10;
