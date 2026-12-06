@@ -73,6 +73,17 @@ in {
         selected mich.openpgp.implementation. `null` leaves signing off.
       '';
     };
+
+    selfCert = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      example = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
+      description = ''
+        Fingerprint of the user's own certificate, for sq's `encrypt.for-self`
+        and `sign.signer-self` in ~/.config/sequoia/sq/config.toml.
+        `null` leaves sq's config alone. Only used with the `sequoia-pgp` implementation.
+      '';
+    };
   };
 
   config = lib.mkMerge [
@@ -148,19 +159,31 @@ in {
       systemd.user.services.sequoia-keystore.unitConfig.ConditionUser = user;
     })
 
-    (lib.mkIf (implementation == "sequoia-pgp" && softkeys) {
-      environment.systemPackages = [iliPkgs.sq-softkeys];
+    (lib.mkIf (implementation == "sequoia-pgp" && cfg.selfCert != null) {
+      systemd.user.tmpfiles.users.${user}.rules = let
+        file = (pkgs.formats.toml {}).generate "sq-config.toml" {
+          encrypt.for-self = [cfg.selfCert];
+          sign.signer-self = [cfg.selfCert];
+        };
+      in [
+        "d %h/.config/sequoia/sq 0700 - - -"
+        "L+ %h/.config/sequoia/sq/config.toml - - - - ${file}"
+      ];
+    })
 
-      # When sq asks for the software subkeys' password, unwrap it with a
-      # security key instead of asking for the password.
-      # All other prompts go to the real pinentry.
-      environment.sessionVariables.SQ_PINENTRY = lib.mkIf config.services.graphical-desktop.enable (
-        lib.mkForce (toString (pkgs.writeShellScript "sq-pinentry" ''
+    (lib.mkIf (implementation == "sequoia-pgp" && softkeys) {
+      environment.systemPackages = [
+        iliPkgs.sq-softkeys
+        (pkgs.writeShellScriptBin "sq-pinentry" ''
           export SQ_SOFTKEYS_CERT=${lib.escapeShellArg cfg.softkeys.cert}
           export SQ_SOFTKEYS_SLOTS=${lib.escapeShellArg cfg.softkeys.slotsDirectory}
           export PINENTRY=${lib.getExe config.mich.openpgp.pinentry}
           exec ${lib.getExe' iliPkgs.sq-softkeys "sq-softkeys-pinentry"}
-        ''))
+        '')
+      ];
+
+      environment.sessionVariables.SQ_PINENTRY = lib.mkIf config.services.graphical-desktop.enable (
+        lib.mkForce "/run/current-system/sw/bin/sq-pinentry"
       );
     })
 
