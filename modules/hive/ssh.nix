@@ -125,14 +125,17 @@ in {
       preferPostQuantum = keys:
         lib.optionalAttrs (
           cfg.knowNodesPublicKeys && lib.any (lib.hasPrefix "ssh-mldsa44-ed25519 ") keys
-        ) {
-          HostKeyAlgorithms = "^ssh-mldsa44-ed25519";
+        ) ({
+            HostKeyAlgorithms = "^ssh-mldsa44-ed25519";
+          }
           # Host-bound authentication adds the server's host key to the data the
           # user's key signs. ML-DSA host keys are too big for gpg-agent, which
           # refuses to pass >476 bytes to smartcards ("agent refused operation").
           # Signatures are still bound to the host key through the session ID.
-          PubkeyAuthentication = "unbound";
-        };
+          # (openpgp-card-ssh-agent, used with sequoia-pgp, has no such limit.)
+          // lib.optionalAttrs (config.mich.openpgp.implementation == "gnupg") {
+            PubkeyAuthentication = "unbound";
+          });
 
       # Nodes with SSH enabled, as "<node>"
       nodeHosts =
