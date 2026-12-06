@@ -91,4 +91,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # dev-dependencies pin sequoia-openpgp/crypto-nettle, which conflicts with
   # crypto-openssl.
   doCheck = false;
+
+  # also used by sq-softkeys-unlock while it waits for a FIDO2 touch
+  passthru = {inherit touchNotify;};
 })

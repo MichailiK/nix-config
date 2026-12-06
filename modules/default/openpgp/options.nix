@@ -36,6 +36,20 @@ in {
       '';
     };
 
+    pinentry = mkOption {
+      type = types.package;
+      defaultText = lib.literalMD ''
+        `pinentry-qt` with Plasma 6, `pinentry-gnome3` with another graphical
+        desktop, else `pinentry-tty`
+      '';
+      description = ''
+        The pinentry the `sequoia-pgp` implementation prompts with (sq via
+        `SQ_PINENTRY`, openpgp-card-ssh-agent), also for other components
+        that should prompt the same way. Only used (and only has a default)
+        with `sequoia-pgp`.
+      '';
+    };
+
     gitProgram = mkOption {
       type = types.str;
       readOnly = true;
