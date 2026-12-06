@@ -9,9 +9,8 @@
 }: {
   mich.hive.defaultUser.packages = [
     pkgs.keepassxc
-    # This might not be a great idea because this could be sequoia chameleon,
-    # sequoia cannot make use of GUI pinentry tools (yet?) and this package
-    # contains a desktop application that invokes a gpg command.
-    (iliPkgs.keepassxc-ili.override {gnupg = config.programs.gnupg.package;})
+    # The desktop entry runs without a terminal, so decryption has to prompt
+    # for the card PIN graphically (gpg-agent's pinentry / sq's SQ_PINENTRY).
+    (iliPkgs.keepassxc-ili.override {inherit (config.mich.openpgp) decryptCommand;})
   ];
 }
