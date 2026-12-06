@@ -42,10 +42,11 @@ in {
         example = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
         description = ''
           Fingerprint of the certificate whose software (keystore softkeys)
-          signing and encryption subkeys get unlocked when an enrolled FIDO2
-          security key is plugged in (see `sq-softkeys-enroll`), and locked
-          again (by restarting the keystore server) when a Yubico USB device
-          is unplugged (`openpgp-security-key@`).
+          subkeys get unlocked with an enrolled FIDO2 security key (see
+          `sq-softkeys-enroll`) when sq asks for their password
+          (`sq-softkeys-pinentry` as `SQ_PINENTRY`), and locked again (by
+          restarting the keystore server) when a Yubico USB device is
+          unplugged (`openpgp-security-key@`).
           `null` disables this. Only used with the `sequoia-pgp`
           implementation.
         '';
@@ -85,45 +86,37 @@ in {
     }
 
     (lib.mkIf (implementation == "sequoia-pgp" && (cfg.cardIdents != [] || softkeys)) {
-      # Unlock the software subkeys when a (Yubico USB) security device appears,
-      # and locks everything again when it goes away. openpgp-card-state doesn't
-      # drop cached card PINs when the card goes away, and sq-keystore has no
+      # One unit per plugged-in (Yubico USB) security device, which locks
+      # everything again when it goes away: openpgp-card-state doesn't drop
+      # cached card PINs when the card goes away, and sq's keystore has no
       # "lock", so both happen here.
       services.udev.extraRules = ''
         ACTION!="remove", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1050", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="openpgp-security-key@.service"
       '';
       systemd.user.services."openpgp-security-key@" = {
-        description = "OpenPGP keys for security key %I (unlock on plug-in, lock on removal)";
+        description = "Lock OpenPGP keys when security key %I is removed";
         bindsTo = ["%i.device"];
-        after = ["%i.device"] ++ lib.optional softkeys "sequoia-keystore.service";
-        wants = lib.optional softkeys "sequoia-keystore.service";
-        environment = lib.mkIf softkeys {
-          PINENTRY = lib.getExe config.mich.openpgp.pinentry;
-        };
+        after = ["%i.device"];
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
-          # PIN entry and touch take a while; pinentry itself gives up after 120s
-          TimeoutStartSec = "5min";
-          # "-": a failed unlock (it notifies) mustn't fail the unit
-          ExecStart =
-            if softkeys
-            then
-              "-"
-              + lib.escapeShellArgs [
-                (lib.getExe' iliPkgs.sq-softkeys "sq-softkeys-unlock")
-                cfg.softkeys.cert
-                cfg.softkeys.slotsDirectory
-                "/%I"
-              ]
-            else lib.getExe' pkgs.coreutils "true";
+          # Nothing to do on plug-in: the software subkeys get unlocked when sq
+          # asks for them (sq-softkeys-pinentry, below).
+          ExecStart = lib.getExe' pkgs.coreutils "true";
+          # ExecStopPost, not ExecStop: also runs if the unit failed.
           ExecStopPost =
             # "-": no cached PIN (NoEntry) isn't a failure
             map (ident: "-${lib.getExe ocs} drop-pin ${ident}") cfg.cardIdents
             # Restarting the keystore drops all keys unlocked in it, card PINs
             # included (also when another enrolled key is still plugged in).
             ++ lib.optional softkeys
-            "${lib.getExe' config.systemd.package "systemctl"} --user --no-block restart sequoia-keystore.service";
+            "${lib.getExe' config.systemd.package "systemctl"} --user --no-block restart sequoia-keystore.service"
+            # openpgp-card-ssh-agent keeps a stale PC/SC handle after the card
+            # (or pcscd) went away and then refuses every request. Since the agent
+            # is socket-activated, the next SSH connection starts a fresh one.
+            ++ [
+              "-${lib.getExe' config.systemd.package "systemctl"} --user --no-block stop openpgp-card-ssh-agent.service"
+            ];
         };
       };
     })
@@ -148,8 +141,27 @@ in {
       ];
     })
 
+    (lib.mkIf (implementation == "sequoia-pgp") {
+      # Only the hive user needs a long-running keystore.
+      # Every account's openpgp-card backend polls pcscd, which rejects
+      # users other than the hive user (or rather, anyone who doesnt have an active seat)
+      systemd.user.services.sequoia-keystore.unitConfig.ConditionUser = user;
+    })
+
     (lib.mkIf (implementation == "sequoia-pgp" && softkeys) {
       environment.systemPackages = [iliPkgs.sq-softkeys];
+
+      # When sq asks for the software subkeys' password, unwrap it with a
+      # security key instead of asking for the password.
+      # All other prompts go to the real pinentry.
+      environment.sessionVariables.SQ_PINENTRY = lib.mkIf config.services.graphical-desktop.enable (
+        lib.mkForce (toString (pkgs.writeShellScript "sq-pinentry" ''
+          export SQ_SOFTKEYS_CERT=${lib.escapeShellArg cfg.softkeys.cert}
+          export SQ_SOFTKEYS_SLOTS=${lib.escapeShellArg cfg.softkeys.slotsDirectory}
+          export PINENTRY=${lib.getExe config.mich.openpgp.pinentry}
+          exec ${lib.getExe' iliPkgs.sq-softkeys "sq-softkeys-pinentry"}
+        ''))
+      );
     })
 
     (lib.mkIf (cfg.git.signingKey != null && implementation != null) {

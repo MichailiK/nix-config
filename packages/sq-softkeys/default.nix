@@ -4,6 +4,8 @@
 #
 # - sq-softkeys-enroll: enroll the plugged-in security key
 # - sq-softkeys-unlock: unwrap S and unlock the keys in the running keystore
+# - sq-softkeys-pinentry: pinentry for sq ($SQ_PINENTRY) that answers the
+#   keys' password prompts by unwrapping S, and passes everything else on
 {
   symlinkJoin,
   writeShellApplication,
@@ -19,17 +21,11 @@
   sequoia-sq,
   sequoia-keystore-server,
   ...
-}:
-symlinkJoin {
-  name = "sq-softkeys";
-  paths = [
-    (writeShellApplication {
-      name = "sq-softkeys-enroll";
-      runtimeInputs = [sequoia-sq coreutils diffutils gnused libfido2];
-      text = builtins.readFile ./enroll.sh;
-    })
-    (writeShellApplication {
-      name = "sq-softkeys-unlock";
+}: let
+  # common.sh: slot lookup, FIDO2 unwrap, pinentry client, locking
+  withCommon = name: file:
+    writeShellApplication {
+      inherit name;
       runtimeInputs = [
         sequoia-sq
         sequoia-keystore-server.touchNotify
@@ -41,7 +37,18 @@ symlinkJoin {
         libfido2
         libnotify
       ];
-      text = builtins.readFile ./unlock.sh;
-    })
-  ];
-}
+      text = builtins.readFile ./common.sh + builtins.readFile file;
+    };
+in
+  symlinkJoin {
+    name = "sq-softkeys";
+    paths = [
+      (writeShellApplication {
+        name = "sq-softkeys-enroll";
+        runtimeInputs = [sequoia-sq coreutils diffutils gnused libfido2];
+        text = builtins.readFile ./enroll.sh;
+      })
+      (withCommon "sq-softkeys-unlock" ./unlock.sh)
+      (withCommon "sq-softkeys-pinentry" ./pinentry.sh)
+    ];
+  }
