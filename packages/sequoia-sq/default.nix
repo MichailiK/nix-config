@@ -21,6 +21,10 @@ pkgs.sequoia-sq.overrideAttrs (final: prev: {
       # ask for passwords/PINs via the pinentry program named by $SQ_PINENTRY
       # (if there's a graphical session or no terminal) instead of the terminal
       ./pinentry.patch
+      # when signing, only try cached passwords (--password-file) on softkeys,
+      # not on e.g. OpenPGP cards where each wrong password burns a PIN retry
+      # (decrypt.rs already does this)
+      ./signer-no-cached-passwords-on-cards.patch
     ];
   };
 
