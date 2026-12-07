@@ -164,8 +164,6 @@ in {
         file = (pkgs.formats.toml {}).generate "sq-config.toml" {
           encrypt.for-self = [cfg.selfCert];
           sign.signer-self = [cfg.selfCert];
-          # TODO https://github.com/systemd/systemd/issues/44293
-          network.search.use-dane = false;
         };
       in [
         "d %h/.config/sequoia/sq 0700 - - -"
