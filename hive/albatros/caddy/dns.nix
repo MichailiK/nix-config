@@ -8,6 +8,7 @@
   ...
 }: let
   dnsCfg = config.mich.node.dns;
+  cfg = config.mich.node.caddy.dns;
   inherit (config.networking) domain;
 
   fqdn = name: lib.removeSuffix "." name + ".";
@@ -24,11 +25,32 @@
 
   certificateNames = siteNames ++ [echPublicName];
   # A wildcard certificate's challenge is at the parent's _acme-challenge
-  challengeName = name: fqdn "_acme-challenge.${lib.removePrefix "*." name}";
+  challengeName = name: "_acme-challenge.${lib.removePrefix "*." name}";
+  delegated = name: lib.elem name cfg.delegatedChallenges;
+  delegatedChallengeName = name: "${challengeName name}.${domain}";
+  challengeRecord = name:
+    fqdn (
+      if delegated name
+      then delegatedChallengeName name
+      else challengeName name
+    );
 
-  # Caddy only publishes HTTPS records for names with other records, so not
-  # for wildcards & the public name
-  echNames = lib.filter (n: !lib.hasPrefix "*." n) siteNames;
+  # Settings of Caddy's ACME issuer.
+  acmeIssuerOptions = ''
+    # Solve the challenges via the dns provider (configured above)
+    dns
+    # Caddy considers a record propagated as soon as one authoritative
+    # nameserver serves it, but INWX's secondaries pick up changes at
+    # different times (sometimes only ~1 min after the NOTIFY) & Let's
+    # Encrypt queries them from multiple vantage points. So Caddy waits
+    # before checking & letting Let's Encrypt validate.
+    propagation_delay 2m
+    profile tlsserver
+  '';
+
+  # Caddy only publishes HTTPS records for names managed in Knot with other
+  # records, so not for wildcards & the public name
+  echNames = lib.filter (n: !lib.hasPrefix "*." n && inZone n) siteNames;
 
   # TSIG key
   keyName = "caddy";
@@ -84,6 +106,19 @@
       };
     };
 in {
+  options.mich.node.caddy.dns.delegatedChallenges = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    default = [];
+    example = ["www.example.org"];
+    description = ''
+      Sites (names of services.caddy.virtualHosts) outside Knot's zones, whose
+      ACME DNS-01 challenges Caddy solves in Knot instead. Each needs this
+      record at its own DNS provider:
+      `_acme-challenge.<name> CNAME _acme-challenge.<name>.<networking.domain>.`
+      Caddy can't publish their ECH configs (HTTPS records).
+    '';
+  };
+
   config = lib.mkIf dnsCfg.enable (lib.mkMerge [
     # TSIG key & Caddy's access to Knot
     {
@@ -137,37 +172,49 @@ in {
     {
       assertions = [
         {
-          assertion = lib.all inZone certificateNames;
-          message = "Caddy can only get certificates for names in Knot's zones (mich.node.dns.zones), not: ${
-            toString (lib.filter (n: !inZone n) certificateNames)
+          assertion = lib.all (n: inZone n || delegated n) certificateNames;
+          message = "Caddy can only get certificates for names in Knot's zones (mich.node.dns.zones) or in mich.node.caddy.dns.delegatedChallenges, not: ${
+            toString (lib.filter (n: !inZone n && !delegated n) certificateNames)
+          }";
+        }
+        {
+          assertion = lib.all (n: config.services.caddy.virtualHosts ? ${n}) cfg.delegatedChallenges;
+          message = "mich.node.caddy.dns.delegatedChallenges must refer to sites in services.caddy.virtualHosts. There is no vhost for: ${
+            toString (lib.filter (n: !config.services.caddy.virtualHosts ? ${n}) cfg.delegatedChallenges)
           }";
         }
       ];
 
       services.knot.settings = {
-        acl.caddy-acme = caddyUpdateAcl "TXT" (lib.unique (map challengeName certificateNames));
+        acl.caddy-acme = caddyUpdateAcl "TXT" (lib.unique (map challengeRecord certificateNames));
         template.default.acl = ["caddy-acme"];
       };
 
-      # Solve the challenges via the dns provider (configured above).
-      # Caddy considers a record propagated as soon as one authoritative
-      # nameserver serves it, but INWX's secondaries pick up changes at
-      # different times (sometimes only ~1 min after the NOTIFY) & Let's
-      # Encrypt queries them from multiple vantage points. So Caddy waits
-      # before checking & letting Let's Encrypt validate.
       services.caddy.globalConfig = ''
         cert_issuer acme {
-          dns
-          propagation_delay 2m
-          profile tlsserver
+          ${acmeIssuerOptions}
         }
       '';
 
-      # Abort on unknown subdomains. Wildcard certificates are only issued via
-      # DNS-01.
-      services.caddy.virtualHosts.${wildcard}.extraConfig = ''
-        abort
-      '';
+      services.caddy.virtualHosts =
+        # certmagic uses the override as the TXT record's name, as is
+        lib.genAttrs cfg.delegatedChallenges (name: {
+          extraConfig = ''
+            tls {
+              issuer acme {
+                ${acmeIssuerOptions}
+                dns_challenge_override_domain ${delegatedChallengeName name}
+              }
+            }
+          '';
+        })
+        // {
+          # Abort on unknown subdomains. Wildcard certificates are only issued
+          # via DNS-01.
+          ${wildcard}.extraConfig = ''
+            abort
+          '';
+        };
     }
 
     # ECH configs, published in the sites' HTTPS records
