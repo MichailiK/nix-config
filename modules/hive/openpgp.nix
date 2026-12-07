@@ -80,7 +80,7 @@ in {
       example = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
       description = ''
         Fingerprint of the user's own certificate, for sq's `encrypt.for-self`
-        and `sign.signer-self` in ~/.config/sequoia/sq/config.toml.
+        and `sign.signer-self` in ~/.config/sequoia/sq/config.toml
         `null` leaves sq's config alone. Only used with the `sequoia-pgp` implementation.
       '';
     };
@@ -164,6 +164,8 @@ in {
         file = (pkgs.formats.toml {}).generate "sq-config.toml" {
           encrypt.for-self = [cfg.selfCert];
           sign.signer-self = [cfg.selfCert];
+          # TODO https://github.com/systemd/systemd/issues/44293
+          network.search.use-dane = false;
         };
       in [
         "d %h/.config/sequoia/sq 0700 - - -"
