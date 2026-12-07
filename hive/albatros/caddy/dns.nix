@@ -234,7 +234,8 @@ in {
       systemd.services.caddy-ech-republish = {
         description = "Let Caddy publish its ECH configs once Knot is up";
         wantedBy = ["knot.service"];
-        after = ["knot-zone-sync.service" "caddy.service"];
+        requires = ["knot.service"];
+        after = ["knot.service" "knot-zone-sync.service" "caddy.service"];
         serviceConfig = {
           Type = "oneshot";
           # Only if Caddy is running

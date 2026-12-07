@@ -124,7 +124,7 @@ in {
 
   systemd.services.soju-prune-messages = {
     description = "Prune old soju messages";
-    requires = ["postgresql.target"];
+    requisite = ["postgresql.target"];
     after = ["postgresql.target"];
     serviceConfig =
       ilib.systemd.hardening

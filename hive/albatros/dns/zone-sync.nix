@@ -63,6 +63,7 @@ in {
     systemd.services.knot-zone-sync = {
       description = "Sync Knot's zones with their zone files";
       wantedBy = ["knot.service"];
+      requires = ["knot.service"];
       after = ["knot.service"];
       partOf = ["knot.service"];
       serviceConfig =
