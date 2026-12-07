@@ -28,7 +28,7 @@
     diskUnit = "dev-disk-by\\x2did-wwn\\x2d0x50014ee26a55d133.device";
   in {
     description = "Keep the USB HDD from spinning down";
-    wantedBy = [diskUnit];
+    wantedBy = [diskUnit "multi-user.target"];
     bindsTo = [diskUnit];
     after = [diskUnit];
     path = [pkgs.coreutils];
